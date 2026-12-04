@@ -1,0 +1,6 @@
+# GitHub'a gönderilmeyecekler
+.claude/
+assets/_orijinal/
+assets/_old/
+*.preview.png
+__pycache__/
