@@ -9,7 +9,7 @@ G.GameScene = class GameScene extends Phaser.Scene {
     this.physics.world.setBounds(0, 0, L.width, L.height);
     this.physics.world.setBoundsCollision(true, true, true, false);
     Object.assign(this, {
-      score: 0, starsGot: 0, cloudsPopped: 0, finished: false, platesDone: false,
+      score: 0, starsGot: 0, cloudsPopped: 0, finished: false, platesDone: {},
       triggers: {}, movers: [], gates: [], levers: [], plates: [], trampolines: [],
       stars: [], checkpoints: [], told: {}, spear: null, spearPlat: null,
       hugging: false, hugFx: null, benches: [], hurdles: [], runners: [], waters: [], ferries: [], gulls: [],
@@ -95,7 +95,9 @@ G.GameScene = class GameScene extends Phaser.Scene {
     this.climbZones = L.ivy.map((z) => Object.assign({}, z));
     for (const z of this.climbZones) {
       const vx = z.wallDir > 0 ? z.x + z.w - 12 : z.x - 8;
-      this.add.tileSprite(vx, z.y, 20, z.h, 'ivy').setOrigin(0).setDepth(7);
+      z.img = this.add.tileSprite(vx, z.y, 20, z.h, 'ivy').setOrigin(0).setDepth(7);
+      // id'li sarmaşık başta yok: kol çekilince yukarıdan aşağı uzar (game_puzzles.js)
+      if (z.id) { z.active = false; z.img.setScale(1, 0); this.triggers[z.id] = { kind: 'ivy', obj: z }; }
     }
 
     for (const [x, y] of L.boxes) {
@@ -137,7 +139,10 @@ G.GameScene = class GameScene extends Phaser.Scene {
       ti.link = t.link || null;
     }
     for (const pl of L.plates) {
-      this.plates.push({ x: pl.x, y: pl.y, img: this.add.image(pl.x, pl.y + 2, 'plate').setOrigin(0.5, 1).setDepth(6), was: false });
+      this.plates.push({
+        x: pl.x, y: pl.y, opens: pl.opens || L.platesOpen, hold: !!pl.hold, was: false,
+        img: this.add.image(pl.x, pl.y + 2, 'plate').setOrigin(0.5, 1).setDepth(6),
+      });
     }
     for (const [x, y] of L.trampolines) {
       this.trampolines.push({ x, y, img: this.add.image(x, y + 2, th.trampoline).setOrigin(0.5, 1).setDepth(6) });
@@ -186,6 +191,7 @@ G.GameScene = class GameScene extends Phaser.Scene {
       scale: { start: 0.8, end: 0 }, alpha: { start: 0.8, end: 0 },
     }).setDepth(5);
     this.buildMapExtras(); // game_maps.js
+    this.buildPuzzles(); // game_puzzles.js
   }
 
   // Ağaç, çalı, çiçek, taş, fener…: sadece görsel (her açılışta aynı yerlerde), zemin türüne göre
@@ -277,6 +283,7 @@ G.GameScene = class GameScene extends Phaser.Scene {
     this.updateTrampolines();
     this.updatePlates();
     this.updateMapExtras(dt, time); // game_maps.js
+    this.updatePuzzles(dt); // game_puzzles.js
     this.updatePickups();
     this.updateRespawn();
     this.updateFinish();
@@ -309,6 +316,7 @@ G.GameScene = class GameScene extends Phaser.Scene {
     const b = p.body;
     const cx = b.x + b.width / 2;
     for (const z of this.climbZones) {
+      if (z.active === false) continue;
       if (cx >= z.x && cx <= z.x + z.w && b.bottom > z.y && b.top < z.y + z.h) return z;
     }
     return null;
@@ -757,19 +765,22 @@ G.GameScene = class GameScene extends Phaser.Scene {
   trigger(id) {
     const t = this.triggers[id];
     if (!t) return;
-    if (t.kind === 'door') this.openDoor(t.obj);
+    if (t.kind === 'door') { t.obj.locked = true; this.openDoor(t.obj); } // kol / plaka: kapı hep açık kalır
+    else if (t.kind === 'ivy') this.growIvy(t.obj);
+    else if (t.kind === 'lift') t.obj.on = true;
     else if (t.kind === 'gate') { t.obj.locked = true; G.sfx('open'); this.toast('Ağır kapı açık kaldı! 🔓'); }
     else if (t.kind === 'bridge') this.extendBridge(t.obj);
   }
 
-  openDoor(d) {
+  openDoor(d, fast) {
     if (d.opened) return;
     d.opened = true;
+    if (d.tw) d.tw.stop();
     G.sfx('open');
-    this.cameras.main.shake(200, 0.004);
-    this.tweens.add({
-      targets: d, y: d.closedTop - d.gh - 2, duration: 900, ease: 'Sine.inOut',
-      onComplete: () => { d.body.enable = false; },
+    if (!fast) this.cameras.main.shake(200, 0.004);
+    d.tw = this.tweens.add({
+      targets: d, y: d.closedTop - d.gh - 2, duration: fast ? 260 : 900, ease: 'Sine.inOut',
+      onComplete: () => { if (d.opened) d.body.enable = false; },
     });
   }
 
@@ -809,17 +820,25 @@ G.GameScene = class GameScene extends Phaser.Scene {
   updatePlates() {
     if (!this.plates.length) return;
     const bodies = this.players.map((p) => p.body).concat(this.boxes.getChildren().map((b) => b.body));
-    let all = true;
+    // plakalar açtıkları kapıya göre gruplanır; gruptaki hepsine aynı anda basılınca çalışır
+    const groups = {};
     for (const pl of this.plates) {
       const pressed = bodies.some((b) => b.right > pl.x - 30 && b.left < pl.x + 30 && Math.abs(b.bottom - pl.y) < 8);
       if (pressed !== pl.was) { pl.img.setTexture(pressed ? 'plate_on' : 'plate'); if (pressed) G.sfx('click'); }
       pl.was = pressed;
-      all = all && pressed;
+      const g = groups[pl.opens] || (groups[pl.opens] = { all: true, hold: false, n: 0 });
+      g.all = g.all && pressed;
+      g.hold = g.hold || pl.hold;
+      g.n++;
     }
-    if (all && !this.platesDone) {
-      this.platesDone = true;
-      this.trigger(this.L.platesOpen);
-      this.toast('Birlikte bastınız — kapı açıldı! 💞');
+    for (const id of Object.keys(groups)) {
+      const g = groups[id];
+      if (g.hold) { this.holdTrigger(id, g.all); continue; }
+      if (g.all && !this.platesDone[id]) {
+        this.platesDone[id] = true;
+        this.trigger(id);
+        this.toast(g.n > 1 ? 'Birlikte bastınız — kapı açıldı! 💞' : 'Kapı açıldı!');
+      }
     }
   }
 

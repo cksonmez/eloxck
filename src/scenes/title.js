@@ -30,13 +30,13 @@ G.TitleScene = class TitleScene extends Phaser.Scene {
 
     // ---- harita kartları ----
     this.sel = Phaser.Math.Clamp(data && data.select != null ? data.select : (G.levelIndex || 0), 0, G.LEVELS.length - 1);
-    const n = G.LEVELS.length, cw = 330, gap = 30;
+    const n = G.LEVELS.length, gap = n > 3 ? 20 : 30, cw = Math.min(330, Math.floor((W - 60 - (n - 1) * gap) / n));
     const x0 = W / 2 - ((n - 1) * (cw + gap)) / 2;
     this.cards = G.LEVELS.map((L, i) => {
       const c = this.add.container(x0 + i * (cw + gap), 495);
       const bg = this.add.rectangle(0, 0, cw, 170, 0x3a2458, 0.95).setStrokeStyle(3, 0x6d4f99);
       const num = this.add.text(-cw / 2 + 16, -70, `${i + 1}`, { fontFamily: font, fontSize: '22px', color: '#ff8fb1', fontStyle: 'bold' });
-      const name = this.add.text(0, -42, L.name, { fontFamily: font, fontSize: '28px', color: '#ffd1e0', fontStyle: 'bold' }).setOrigin(0.5);
+      const name = this.add.text(0, -42, L.name, { fontFamily: font, fontSize: (n > 3 ? 24 : 28) + 'px', color: '#ffd1e0', fontStyle: 'bold' }).setOrigin(0.5);
       const weather = this.add.text(0, -2, L.weather || '', { fontFamily: font, fontSize: '18px', color: '#ffffff' }).setOrigin(0.5);
       const blurb = this.add.text(0, 32, L.blurb || '', { fontFamily: font, fontSize: '16px', color: '#c9b8e8', align: 'center', wordWrap: { width: cw - 30 } }).setOrigin(0.5);
       const done = this.add.text(0, 64, G.progress.done(L.id) ? '✔ tamamlandı' : '', { fontFamily: font, fontSize: '15px', color: '#7dff9a' }).setOrigin(0.5);
@@ -74,7 +74,7 @@ G.TitleScene = class TitleScene extends Phaser.Scene {
     const moveDiff = (d) => this.pickDiff(Phaser.Math.Clamp(this.diff + d, 0, nd - 1));
     kb.on('keydown-UP', () => moveDiff(-1)); kb.on('keydown-W', () => moveDiff(-1));
     kb.on('keydown-DOWN', () => moveDiff(1)); kb.on('keydown-S', () => moveDiff(1));
-    ['ONE', 'TWO', 'THREE'].forEach((k, i) => kb.on('keydown-' + k, () => { if (i < n) this.pick(i); }));
+    ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE'].forEach((k, i) => kb.on('keydown-' + k, () => { if (i < n) this.pick(i); }));
     kb.on('keydown-ENTER', () => this.go());
     kb.on('keydown-SPACE', () => this.go());
     window.G.title = this;
