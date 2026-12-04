@@ -39,7 +39,7 @@
     ferries: [
       { kind: 'ferry', x0: 1000, x1: 2300, y: GY, w: 400, speed: 130, wait: 2.5 },
       { kind: 'boat', x0: 3400, x1: 3800, y: GY, w: 220, speed: 110, wait: 2 },
-      { kind: 'boat', x0: 4100, x1: 4500, y: GY, w: 220, speed: 110, wait: 2, start: 1 },
+      { kind: 'boat', x0: 4100, x1: 4500, y: GY, w: 220, speed: 110, wait: 2, start: 1, follow: 1 }, // 2. tekneye bağlı: hep onunla aynı anda
     ],
     gulls: [
       { x0: 1100, x1: 2600, y: 980 },

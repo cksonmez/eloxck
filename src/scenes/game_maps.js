@@ -52,9 +52,10 @@ Object.assign(G.GameScene.prototype, {
       const hull = this.add.image(deck.x + f.w / 2, f.y, big ? 'ferry' : 'boat').setOrigin(0.5, big ? 140 / 210 : 86 / 130).setDepth(4);
       return Object.assign({}, f, {
         deck, hull, dir: f.start ? -1 : 1, waitT: f.wait, phase: Math.random() * 6,
-        waveCD: Phaser.Math.FloatBetween(4, 7), warn: 0, wave: 0, waveDir: 1, tilt: 0,
+        waveCD: Phaser.Math.FloatBetween(4, 7), warn: 0, wave: 0, waveDir: 1, tilt: 0, holdT: 0, riders: [],
       });
     });
+    for (const f of this.ferries) f.leader = f.follow != null ? this.ferries[f.follow] : null;
     // martılar
     this.gulls = L.gulls.map((g) => ({
       x0: g.x0, x1: g.x1, by: g.y, x: Phaser.Math.Between(g.x0, g.x1), y: g.y, dir: 1, state: 'patrol',
@@ -353,20 +354,57 @@ Object.assign(G.GameScene.prototype, {
     this.respawnPlayer(p, true, `${p.displayName} denize düştü 🌊 Kontrol noktasına döndü (-1 ❤)`);
   },
 
+  // İkiniz ayrı düştünüz mü? (biri teknede öbürü yakında karada, ya da iki ayrı teknedesiniz)
+  ferryPairSplit(group) {
+    const aboard = this.players.filter((p) => group.some((g) => g.riders.includes(p)));
+    if (aboard.length === 2) return group.some((g) => g.riders.length === 1);
+    if (aboard.length === 1) {
+      const other = this.players.find((p) => p !== aboard[0]);
+      return !other.downed && other.hp > 0 && Math.abs(other.x - aboard[0].x) < 420;
+    }
+    return false;
+  },
+
   updateFerries(dt, time) {
+    // önce kim hangi güvertede (güverte bu kare kıpırdamadan önceki yerinde)
     for (const f of this.ferries) {
       const d = f.deck;
-      let nx = d.x;
-      const moving = f.waitT <= 0;
-      if (!moving) f.waitT -= dt;
-      else {
-        nx += f.dir * f.speed * dt;
-        if (f.dir > 0 && nx >= f.x1) { nx = f.x1; f.dir = -1; f.waitT = f.wait; }
-        else if (f.dir < 0 && nx <= f.x0) { nx = f.x0; f.dir = 1; f.waitT = f.wait; }
-      }
-      const ny = f.y + Math.sin(time / 650 + f.phase) * (moving ? 3 : 1.5);
-      const riders = this.players.filter((p) => !p.climbing && p.body.velocity.y >= -1 && Math.abs(p.body.bottom - d.y) < 6 &&
+      f.riders = this.players.filter((p) => !p.climbing && p.body.velocity.y >= -1 && Math.abs(p.body.bottom - d.y) < 6 &&
         p.body.right > d.x + 2 && p.body.left < d.x + f.w - 2);
+    }
+    // öndeki tekne (leader) hareketi belirler; follow ile bağlı tekne aynı anda ters yönde gider
+    for (const f of this.ferries) {
+      if (f.leader) continue;
+      const group = this.ferries.filter((g) => g === f || g.leader === f);
+      f.nx = f.deck.x;
+      if (f.waitT > 0) {
+        f.waitT -= dt;
+        // iskelede biriniz eksikse kalkmaz (en çok 8 sn bekler)
+        if (f.waitT <= 0 && f.holdT < 8 && this.ferryPairSplit(group)) {
+          f.waitT = 0.05;
+          f.holdT += dt + 0.05;
+          this.tellOnce('ferryWait', 'Deniz taksisi ikinizi bekliyor ⛴️💕 ikiniz de binin', 5000);
+        }
+      } else {
+        f.holdT = 0;
+        f.nx += f.dir * f.speed * dt;
+        if (f.dir > 0 && f.nx >= f.x1) { f.nx = f.x1; f.dir = -1; f.waitT = f.wait; }
+        else if (f.dir < 0 && f.nx <= f.x0) { f.nx = f.x0; f.dir = 1; f.waitT = f.wait; }
+      }
+      f.moving = f.waitT <= 0;
+      const u = (f.nx - f.x0) / (f.x1 - f.x0);
+      for (const g of group) {
+        if (g === f) continue;
+        g.nx = g.start ? g.x1 - u * (g.x1 - g.x0) : g.x0 + u * (g.x1 - g.x0);
+        g.moving = f.moving;
+      }
+    }
+    for (const f of this.ferries) {
+      const d = f.deck;
+      const nx = f.nx, moving = f.moving, riders = f.riders;
+      // küçük teknede sallantı ve dalga daha yumuşak (güverte dar)
+      const k = Math.min(1, f.w / 400) * (f.w < 400 ? 0.8 : 1);
+      const ny = f.y + Math.sin(time / 650 + f.phase) * (moving ? 3 : 1.5);
       const dx = nx - d.x, dy = ny - d.y;
       d.x = nx;
       d.y = ny;
@@ -391,10 +429,10 @@ Object.assign(G.GameScene.prototype, {
       let push = 0;
       if (f.wave > 0) {
         f.wave -= dt;
-        push = f.waveDir * 210;
+        push = f.waveDir * 210 * k;
         if (f.wave <= 0) f.waveCD = Phaser.Math.FloatBetween(4.5, 7);
       }
-      const rock = Math.sin(time / 900 + f.phase) * (moving ? 55 : 12);
+      const rock = Math.sin(time / 900 + f.phase) * (moving ? 55 : 12) * k;
       f.tilt = Phaser.Math.Linear(f.tilt, (rock / 55) * 2 + (f.wave > 0 ? f.waveDir * 5 : 0), 0.08);
       for (const p of riders) {
         p.x += dx;
