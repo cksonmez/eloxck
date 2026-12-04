@@ -5,11 +5,14 @@
 //  secrets  {x, y, w, h}                gizli oda: dışarıdan duvar gibi görünür, içine girince saydamlaşır
 //  ivy {…, id}                          id'li sarmaşık başta yoktur; kol çekilince yukarıdan aşağı uzar
 //  plates {…, opens, hold}              opens: hangi kapıyı açar · hold: sadece basılıyken açık (kol çekilirse hep açık kalır)
+//  plates {…, timer: sn}                basınca açılır, bırakınca bu kadar saniye daha açık kalır (koş!)
+//  plates {…, any: true}                gruptaki plakalardan biri yeter (ör. iki uçta birer plaka, aynı asansör)
+//  blink    [x, y, genişlik, faz]       ritimle yanıp sönen tahta (blinkOn sn görünür, blinkOff sn yok)
 Object.assign(G.GameScene.prototype, {
   // ------------------------------------------------------------------ KURULUM
   buildPuzzles() {
     const L = this.L;
-    Object.assign(this, { crumbles: [], lifts: [], spikeRows: [], secrets: [], secretsFound: 0 });
+    Object.assign(this, { crumbles: [], lifts: [], spikeRows: [], secrets: [], secretsFound: 0, blinks: [], timerTexts: {} });
     this.makePuzzleTextures();
 
     for (const [x, y, w] of L.crumble || []) {
@@ -35,6 +38,15 @@ Object.assign(G.GameScene.prototype, {
       if (d.id) this.triggers[d.id] = { kind: 'lift', obj: lift };
       this.lifts.push(lift);
     }
+
+    for (const [x, y, w, phase = 0] of L.blink || []) {
+      const ts = this.add.tileSprite(x, y, w, 14, 'blinkTop').setOrigin(0).setDepth(5);
+      this.oneways.add(ts);
+      this.makeOneWay(ts.body);
+      this.blinks.push({ ts, x, y, w, phase });
+    }
+    this.blinkOn = L.blinkOn || 2.4;
+    this.blinkOff = L.blinkOff || 0.8;
 
     for (const [x, y, w] of L.spikes || []) {
       this.add.tileSprite(x, y - 18, w, 18, 'spikes').setOrigin(0).setDepth(6.6);
@@ -66,6 +78,15 @@ Object.assign(G.GameScene.prototype, {
       g.generateTexture('crumble', 32, 14);
       g.destroy();
     }
+    if (!this.textures.exists('blinkTop')) {
+      const g = this.make.graphics({ x: 0, y: 0 }, false);
+      g.fillStyle(0x8fd3ff, 1); g.fillRect(0, 0, 32, 14);
+      g.fillStyle(0xd8f1ff, 1); g.fillRect(0, 0, 32, 4);
+      g.fillStyle(0x4f9fd6, 1); g.fillRect(0, 11, 32, 3);
+      g.fillStyle(0xffffff, 0.8); g.fillRect(4, 5, 6, 3); g.fillRect(20, 6, 4, 2);
+      g.generateTexture('blinkTop', 32, 14);
+      g.destroy();
+    }
     if (!this.textures.exists('liftTop')) {
       const g = this.make.graphics({ x: 0, y: 0 }, false);
       g.fillStyle(0x6c7a89, 1); g.fillRect(0, 0, 32, 16);
@@ -81,6 +102,7 @@ Object.assign(G.GameScene.prototype, {
   updatePuzzles(dt) {
     if (!this.crumbles) return;
     this.updateCrumbles(dt);
+    this.updateBlinks();
     this.updateLifts(dt);
     this.updateSpikes();
     this.updateSecrets();
@@ -122,6 +144,23 @@ Object.assign(G.GameScene.prototype, {
           G.sfx('break');
         }
       }
+    }
+  },
+
+  // Ritimle yanıp sönen tahtalar: sönmeden önce titrer
+  updateBlinks() {
+    if (!this.blinks.length) return;
+    const period = this.blinkOn + this.blinkOff;
+    const t = this.time.now / 1000;
+    for (const b of this.blinks) {
+      const k = (((t + b.phase) % period) + period) % period;
+      const on = k < this.blinkOn;
+      if (on !== b.ts.body.enable) {
+        b.ts.body.enable = on;
+        b.ts.setVisible(on);
+        if (on) this.tellOnce('blink', 'Mavi tahtalar ritimle yanıp söner! Sönmeden önce titrer ⏱️', 3500);
+      }
+      b.ts.setAlpha(on && k > this.blinkOn - 0.6 ? (Math.floor(k * 14) % 2 ? 0.35 : 1) : 1);
     }
   },
 
@@ -201,6 +240,35 @@ Object.assign(G.GameScene.prototype, {
       if (on && !d.opened) { this.openDoor(d, true); this.tellOnce('hold_' + id, 'Kapı sadece plakaya basılıyken açık! Biriniz bassın, öbürü geçsin 🚪', 4000); }
       else if (!on && d.opened) this.closeDoor(d);
     } else if (t.kind === 'lift') t.obj.on = on;
+  },
+
+  // Süreli kapı: plakaya basınca açılır, bırakınca 'sec' saniye daha açık kalır, sonra kapanır
+  timedTrigger(id, on, sec) {
+    const t = this.triggers[id];
+    if (!t || t.kind !== 'door') return;
+    const d = t.obj;
+    let txt = this.timerTexts[id];
+    if (!txt) {
+      txt = this.timerTexts[id] = this.add.text(d.x + d.width / 2, d.closedTop - 34, '', {
+        fontFamily: '"Trebuchet MS", sans-serif', fontSize: '26px', color: '#ffd166', fontStyle: 'bold', stroke: '#2a1840', strokeThickness: 6,
+      }).setOrigin(0.5).setDepth(30);
+    }
+    if (d.locked) { txt.setText(''); return; }
+    const dt = Math.min(this.game.loop.delta, 50) / 1000;
+    if (on) {
+      if (!d.opened) this.openDoor(d, true);
+      d.timeLeft = sec;
+      txt.setText('');
+      this.tellOnce('timer_' + id, `Kapı açıldı! Plakadan inince ${sec} saniye daha açık kalır: koş! ⏱️`, 4000);
+      return;
+    }
+    if (!d.opened) { txt.setText(''); return; }
+    const before = Math.ceil(d.timeLeft);
+    d.timeLeft -= dt;
+    const now = Math.max(0, Math.ceil(d.timeLeft));
+    if (now !== before && now > 0) G.sfx('click');
+    txt.setText(now > 0 ? String(now) : '');
+    if (d.timeLeft <= 0) this.closeDoor(d);
   },
 
   closeDoor(d) {

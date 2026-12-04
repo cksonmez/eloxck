@@ -140,7 +140,7 @@ G.GameScene = class GameScene extends Phaser.Scene {
     }
     for (const pl of L.plates) {
       this.plates.push({
-        x: pl.x, y: pl.y, opens: pl.opens || L.platesOpen, hold: !!pl.hold, was: false,
+        x: pl.x, y: pl.y, opens: pl.opens || L.platesOpen, hold: !!pl.hold, timer: pl.timer || 0, any: !!pl.any, was: false,
         img: this.add.image(pl.x, pl.y + 2, 'plate').setOrigin(0.5, 1).setDepth(6),
       });
     }
@@ -826,14 +826,19 @@ G.GameScene = class GameScene extends Phaser.Scene {
       const pressed = bodies.some((b) => b.right > pl.x - 30 && b.left < pl.x + 30 && Math.abs(b.bottom - pl.y) < 8);
       if (pressed !== pl.was) { pl.img.setTexture(pressed ? 'plate_on' : 'plate'); if (pressed) G.sfx('click'); }
       pl.was = pressed;
-      const g = groups[pl.opens] || (groups[pl.opens] = { all: true, hold: false, n: 0 });
+      const g = groups[pl.opens] || (groups[pl.opens] = { all: true, some: false, hold: false, any: false, timer: 0, n: 0 });
       g.all = g.all && pressed;
+      g.some = g.some || pressed;
       g.hold = g.hold || pl.hold;
+      g.any = g.any || pl.any;            // any: gruptaki herhangi bir plaka yeter
+      g.timer = Math.max(g.timer, pl.timer); // timer: bırakınca kapı bu kadar saniye daha açık
       g.n++;
     }
     for (const id of Object.keys(groups)) {
       const g = groups[id];
-      if (g.hold) { this.holdTrigger(id, g.all); continue; }
+      const on = g.any ? g.some : g.all;
+      if (g.timer) { this.timedTrigger(id, on, g.timer); continue; }
+      if (g.hold) { this.holdTrigger(id, on); continue; }
       if (g.all && !this.platesDone[id]) {
         this.platesDone[id] = true;
         this.trigger(id);
