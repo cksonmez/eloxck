@@ -3,7 +3,8 @@
 //  candleDoors  {id, n}                n mum toplanınca açılan kapı (kapı L.doors'ta)
 //  balloons     {x, y, top}            binilen balon: zıplayıp ipine tutun, ←/→ yönlendir, S/↓ bırak; ok değerse patlar
 //  balloonBoxes {x, y}                 balonlara bağlı kasa: okla / mızrakla balonu vur, kasa düşer
-//  quizzes      {id, x, y}             soru kapısı: ikiniz de önünde S/↓ → soru (G.BDAY.questions[id]); doğruysa kapı (id) açılır
+//  quizzes      {id, x, y, back}       soru kapısı: ikiniz de önünde S/↓ → soru (G.BDAY.questions[id]); doğruysa kapı (id) açılır
+//                                      yanlışsa ikiniz de back: [x, y] kontrol noktasına geri gönderilirsiniz
 //  cake         {x, y}                 final: 22 mumla gelin, sarılın → mumlar yanar → Elif F + Çağrı K aynı anda: üfleyin
 Object.assign(G.GameScene.prototype, {
   // ------------------------------------------------------------------ KURULUM
@@ -46,7 +47,7 @@ Object.assign(G.GameScene.prototype, {
       }).setOrigin(0.5).setDepth(3.1);
       const d = this.triggers[qz.id] && this.triggers[qz.id].obj;
       if (d) d.setTint(0xffb3cf);
-      this.quizzes.push({ id: qz.id, n: i + 1, x: qz.x, y: qz.y, img, t, solved: false, wrong: 0 });
+      this.quizzes.push({ id: qz.id, n: i + 1, x: qz.x, y: qz.y, back: qz.back, img, t, solved: false, wrong: 0 });
     });
     if (L.cake) this.buildCake(L.cake);
     this.finishHeart.setVisible(false);
@@ -316,6 +317,27 @@ Object.assign(G.GameScene.prototype, {
         this.scene.resume();
         if (ok) this.solveQuiz(qz);
       },
+      onWrong: () => this.quizFail(qz),
+    });
+  },
+
+  // Yanlış cevap: ikiniz de geride bir kontrol noktasına (qz.back) dönersiniz, yolu yeniden geçmeniz gerekir
+  quizFail(qz) {
+    const [bx, by] = qz.back || [this.L.spawn.x + 30, this.L.spawn.y + 30];
+    const cp = this.checkpoints.find((c) => c.x === bx && c.y === by) || { x: bx, y: by };
+    const cam = this.cameras.main;
+    this.failing = true;
+    cam.fadeOut(450, 40, 10, 30);
+    this.time.delayedCall(480, () => {
+      this.checkpoint = cp;
+      for (const b of this.balloonsArr) if (b.rider) this.dropBalloon(b, false);
+      this.players.forEach((p) => { p.downed = false; p.hp = Math.max(p.hp, 2); this.respawnPlayer(p, false); });
+      this.camPos.set(cp.x, cp.y - 110);
+      cam.centerOn(cp.x, cp.y - 110);
+      cam.fadeIn(600, 40, 10, 30);
+      this.failing = false;
+      const tries = qz.wrong >= 2 ? ' (bir dahaki sefere ipucu var 💡)' : '';
+      this.toast(`Yanlış cevap 💔 Soru ${qz.n} için yolu baştan geçin…${tries}`, 5000);
     });
   },
 

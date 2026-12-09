@@ -1,5 +1,6 @@
 // Soru kartı 🎂❓ — oyundaki soru kapıları ve sorular.html test sayfası aynı kartı kullanır.
-//   G.quizUI(Q, { n, state, onClose(ok) })
+//   G.quizUI(Q, { n, state, onClose(ok), onWrong })
+//   onWrong: verilirse yanlış cevapta kart kapanır ve bu çağrılır (oyunda: geri gönderme)
 //   Q:     G.BDAY.questions içindeki bir soru
 //   state: { wrong } yanlış sayısı (kart kapanıp açılsa da ipucu için hatırlanır)
 window.G = window.G || {};
@@ -48,6 +49,7 @@ G.quizUI = function (Q, o = {}) {
       : `<div class="opts${imgOpts ? ' grid' : ''}">${Q.options.map((x, i) => `<div class="opt" data-i="${i}"><span class="mk e">🔱</span>${
         x && x.img ? `<img src="${x.img}" alt=""><span class="lt">${L[i]}</span>` : '<span class="tx"></span>'}<span class="mk c">🏹</span></div>`).join('')}</div>
          <div class="who"><span class="pe"></span><span class="pc"></span></div>`}
+    ${o.onWrong ? '<div class="warn">⚠️ Dikkat: yanlış cevap sizi geride bir kontrol noktasına gönderir</div>' : ''}
     <div class="msg"></div><div class="hint"></div><div class="foot">Esc: kapat</div></div>`;
   const qEl = el.querySelector('.q');
   qEl.textContent = Q.q;
@@ -61,11 +63,21 @@ G.quizUI = function (Q, o = {}) {
   const say = (m, cls) => { msg.textContent = m; msg.className = 'msg ' + (cls || ''); };
   const showHint = () => { if (state.wrong >= 2 && Q.hint) hint.textContent = '💡 ' + Q.hint; };
   showHint();
+  let busy = false; // yanlış cevaptan sonra kart kapanırken
+  const shake = () => { card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); };
+  // anlaşamadılar: cevap sayılmaz
+  const nudge = (m) => { say(m, 'bad'); sfx('hurt'); shake(); };
   const wrong = (m) => {
     state.wrong++;
-    say(m, 'bad');
     sfx('hurt');
-    card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+    shake();
+    if (o.onWrong) {
+      busy = true;
+      say('Yanlış 💔 Geri dönüyorsunuz…', 'bad');
+      setTimeout(() => { close(false); o.onWrong(); }, 1800);
+      return;
+    }
+    say(m, 'bad');
     showHint();
   };
   let closed = false;
@@ -91,7 +103,7 @@ G.quizUI = function (Q, o = {}) {
   };
   const check = () => {
     if (!(lock[0] && lock[1])) { say(lock[0] || lock[1] ? 'Diğerini bekliyoruz… 👀' : ''); return; }
-    if (sel[0] !== sel[1]) { lock[0] = lock[1] = false; draw(); wrong('Aynı şıkkı seçmediniz 🙈 Anlaşın, birlikte seçin'); return; }
+    if (sel[0] !== sel[1]) { lock[0] = lock[1] = false; draw(); nudge('Aynı şıkkı seçmediniz 🙈 Anlaşın, birlikte seçin'); return; }
     if (sel[0] + 1 === Q.answer) { right(); return; }
     lock[0] = lock[1] = false; draw(); wrong('Yanlış 💔 Bir daha düşünün');
   };
@@ -99,6 +111,7 @@ G.quizUI = function (Q, o = {}) {
   const onKey = (e) => {
     if (closed) return;
     const k = e.code;
+    if (busy) { e.preventDefault(); return; }
     if (k === 'Escape') { e.preventDefault(); close(false); return; }
     if (isText) {
       if (k === 'Enter' || k === 'NumpadEnter') {
@@ -120,7 +133,7 @@ G.quizUI = function (Q, o = {}) {
   if (isText) setTimeout(() => el.querySelector('input').focus(), 50);
   else {
     // fareyle / dokunarak: ikisi adına birden seçer (yedek yol)
-    el.querySelectorAll('.opt').forEach((x, i) => { x.onclick = () => { if (msg.classList.contains('good')) return; sel[0] = sel[1] = i; lock[0] = lock[1] = true; draw(); check(); }; });
+    el.querySelectorAll('.opt').forEach((x, i) => { x.onclick = () => { if (busy || msg.classList.contains('good')) return; sel[0] = sel[1] = i; lock[0] = lock[1] = true; draw(); check(); }; });
     draw();
   }
   return { close };
@@ -162,6 +175,7 @@ G.bdayCss = function () {
   .bq .inrow .suf{font-size:26px;font-weight:bold;color:#7c3aed;white-space:nowrap}
   .bq .inrow:has(.suf) input{width:110px;flex:none}
   .bq .sub{color:#9b8bb4;font-size:14px;margin-top:6px}
+  .bq .warn{color:#be123c;font-size:14px;margin-top:10px;font-weight:bold}
   .bq .msg{min-height:30px;font-size:21px;font-weight:bold;margin-top:12px}
   .bq .msg.good{color:#16a34a}.bq .msg.bad{color:#e11d48}
   .bq .hint{color:#7c3aed;font-size:17px}
