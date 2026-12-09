@@ -192,6 +192,7 @@ G.GameScene = class GameScene extends Phaser.Scene {
     }).setDepth(5);
     this.buildMapExtras(); // game_maps.js
     this.buildPuzzles(); // game_puzzles.js
+    this.buildBday(); // game_bday.js (doğum günü haritası)
   }
 
   // Ağaç, çalı, çiçek, taş, fener…: sadece görsel (her açılışta aynı yerlerde), zemin türüne göre
@@ -272,6 +273,7 @@ G.GameScene = class GameScene extends Phaser.Scene {
     const dt = Math.min(delta, 50) / 1000;
     const c1 = this.controls[0].poll();
     const c2 = this.controls[1].poll();
+    this.ctl = [c1, c2];
     this.p1.update(c1, dt);
     this.p2.update(c2, dt);
     this.updateHug(dt);
@@ -284,6 +286,7 @@ G.GameScene = class GameScene extends Phaser.Scene {
     this.updatePlates();
     this.updateMapExtras(dt, time); // game_maps.js
     this.updatePuzzles(dt); // game_puzzles.js
+    this.updateBday(dt); // game_bday.js
     this.updatePickups();
     this.updateRespawn();
     this.updateFinish();
@@ -721,6 +724,7 @@ G.GameScene = class GameScene extends Phaser.Scene {
     for (const lv of this.levers) {
       if (!lv.on && Math.abs(p.x - lv.x) < 34 && Math.abs(p.body.bottom - lv.y) < 30) { this.pullLever(lv, p); return; }
     }
+    if (this.L.bday && this.bdayInteract(p)) return; // soru kapısı
     const bench = this.benchNear(p);
     if (!bench) return;
     if (this.benchNear(this.p1) === bench && this.benchNear(this.p2) === bench) this.sitTogether(bench);
@@ -895,7 +899,8 @@ G.GameScene = class GameScene extends Phaser.Scene {
   updateFinish() {
     if (this.finished) return;
     const f = this.finishHeart;
-    if (this.players.every((p) => Math.abs(p.x - f.x) < 130 && Math.abs(p.y - f.y) < 160)) {
+    // doğum günü haritası: pasta üflenip mektup kapanınca biter
+    if (this.L.cake ? this.cakeDone : this.players.every((p) => Math.abs(p.x - f.x) < 130 && Math.abs(p.y - f.y) < 160)) {
       this.finished = true;
       G.progress.mark(this.L.id);
       G.jingle([523, 659, 784, 1047, 1319]);
@@ -978,6 +983,8 @@ G.GameScene = class GameScene extends Phaser.Scene {
       else if (p.downed) h = 'sarılma bekliyor 💔';
       else if (this.levers.some((lv) => !lv.on && Math.abs(p.x - lv.x) < 34 && Math.abs(p.body.bottom - lv.y) < 30)) h = `${dn}: kolu çek`;
       else if (p.isP1 && p.onGround && this.gateNear(p)) h = 'L basılı tut: kaldır';
+      else if (p.ride) h = `←/→ yön · ${dn}: bırak 🎈`;
+      else if (this.L.bday && this.quizNear(p)) h = `${dn}: soruyu aç ❓ (ikiniz de burada)`;
       else if (this.benchNear(p) && !p.sitting) h = this.benchNear(p).kind === 'camp' ? `${dn}: ateş başına otur 🔥` : `${dn}: otur`;
       else if (near) {
         // yan yanayken tek bir ipucu (Çağrı'nın üstünde) göster, üst üste binmesin

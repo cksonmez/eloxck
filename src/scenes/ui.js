@@ -216,7 +216,8 @@ G.UIScene = class UIScene extends Phaser.Scene {
     this.p2Hearts.setText(hearts(p2));
     this.spearTxt.setText(spear);
     const mush = gs.mushTotal ? `     🍄 ${gs.mushGot}/${gs.mushTotal}` : '';
-    this.topTxt.setText(`⭐ Anılar ${this.stars}/${this.starsTotal}     🎯 ${this.score}${mush}`);
+    const cand = gs.candleTotal ? `     🕯️ ${gs.candlesGot}/${gs.candleTotal}` : '';
+    this.topTxt.setText(`⭐ Anılar ${this.stars}/${this.starsTotal}     🎯 ${this.score}${mush}${cand}`);
     if (this.tripLeft > 0) {
       this.tripLeft = gs.trip ? gs.trip.dur - gs.trip.t : 0;
       this.tripTxt.setText(this.tripLeft > 0 ? `🍄🌀 halüsinasyon: ${Math.ceil(this.tripLeft)} sn` : '');

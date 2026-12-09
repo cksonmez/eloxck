@@ -24,6 +24,14 @@ G.BgScene = class BgScene extends Phaser.Scene {
       tex.refresh();
     }
     this.add.image(0, 0, skyKey).setOrigin(0).setDisplaySize(W, H);
+    // gece: yanıp sönen yıldızlar
+    if (th.night) {
+      for (let i = 0; i < 90; i++) {
+        const st = this.add.image(Phaser.Math.Between(0, W), Phaser.Math.Between(0, H * 0.6), 'dot')
+          .setScale(Phaser.Math.FloatBetween(0.15, 0.45)).setAlpha(Phaser.Math.FloatBetween(0.3, 0.9)).setDepth(0.5);
+        this.tweens.add({ targets: st, alpha: 0.15, duration: Phaser.Math.Between(700, 2200), yoyo: true, repeat: -1, delay: Phaser.Math.Between(0, 2000) });
+      }
+    }
 
     // Fotoğraf arka plan (varsa)
     this.photo = null;

@@ -29,7 +29,10 @@ G.TitleScene = class TitleScene extends Phaser.Scene {
     this.tweens.add({ targets: [p1, p2], y: 255, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
 
     // ---- harita kartları ----
-    this.sel = Phaser.Math.Clamp(data && data.select != null ? data.select : (G.levelIndex || 0), 0, G.LEVELS.length - 1);
+    // doğum günü haritası varsa ilk açılışta o seçili gelsin 🎂
+    const bdayIdx = G.LEVELS.findIndex((L) => L.bday);
+    const first = G.levelIndex != null ? G.levelIndex : (bdayIdx >= 0 ? bdayIdx : 0);
+    this.sel = Phaser.Math.Clamp(data && data.select != null ? data.select : first, 0, G.LEVELS.length - 1);
     const n = G.LEVELS.length, gap = n > 3 ? 20 : 30, cw = Math.min(330, Math.floor((W - 60 - (n - 1) * gap) / n));
     const x0 = W / 2 - ((n - 1) * (cw + gap)) / 2;
     this.cards = G.LEVELS.map((L, i) => {
@@ -74,7 +77,7 @@ G.TitleScene = class TitleScene extends Phaser.Scene {
     const moveDiff = (d) => this.pickDiff(Phaser.Math.Clamp(this.diff + d, 0, nd - 1));
     kb.on('keydown-UP', () => moveDiff(-1)); kb.on('keydown-W', () => moveDiff(-1));
     kb.on('keydown-DOWN', () => moveDiff(1)); kb.on('keydown-S', () => moveDiff(1));
-    ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE'].forEach((k, i) => kb.on('keydown-' + k, () => { if (i < n) this.pick(i); }));
+    ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX'].forEach((k, i) => kb.on('keydown-' + k, () => { if (i < n) this.pick(i); }));
     kb.on('keydown-ENTER', () => this.go());
     kb.on('keydown-SPACE', () => this.go());
     window.G.title = this;
