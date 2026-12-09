@@ -35,7 +35,8 @@ G.BDAY = {
   //                İkiniz de AYNI şıkkı seçince kapı açılır (Elif W/S + F, Çağrı ↑/↓ + K)
   //  Açık uçlu:    answers: ['kabul edilen cevap', 'başka yazılışı', ...]
   //                Büyük/küçük harf, boşluk ve noktalama fark etmez. Sayı cevaplarda
-  //                sadece rakamlara bakılır ("4,08 saniye" = "4.08").
+  //                sadece ilk sayıya bakılır ("4,08 saniye" = "4.08").
+  //  suffix:       açık uçlu kutunun yanındaki sabit yazı (ör. '… Ağustos 2026' için 'Ağustos 2026')
   //  hint:         iki yanlıştan sonra görünen ipucu (isteğe bağlı)
   //  photo:        sorunun üstünde görünen fotoğraf (isteğe bağlı)
   questions: {
@@ -60,21 +61,23 @@ G.BDAY = {
     q3: {
       photo: 'assets/quiz/q3.jpg',
       q: 'Herkese gücünü gösteren Elif’omun o yumruğu 💪 Yumruk makinesine attığın o efsane yumruktan aldığın skor kaçtı?',
-      answers: ['1500'],
-      hint: '1000’den fazla, 2000’den az 💥',
+      options: ['1480', '1530', '1500', '1510'],
+      answer: 3,
+      hint: 'Yuvarlak bir sayıydı 💥',
     },
     q4: {
       photo: 'assets/quiz/q4.jpg',
-      q: 'Peki ya bu efsane günün tarihi? Aşağıdakilerden hangisi? 🏁',
-      options: ['12 Ağustos 2026', '19 Ağustos 2026', '19 Temmuz 2026', '26 Ağustos 2026'],
-      answer: 2,
-      hint: 'Ağustos ayıydı ☀️',
+      q: 'Peki ya bu efsane günün tarihi? 🏁 Ağustos’un kaçıydı?',
+      suffix: 'Ağustos 2026',
+      answers: ['19', 'on dokuz'],
+      hint: 'Ayın ortasını biraz geçmişti ☀️',
     },
     q5: {
       photo: 'assets/quiz/q5.jpg',
       q: 'Bu elmaları birlikte manyak iyi bir şekilde toplayıp beraber yediğimiz gün 🍏 yarışta aramızdaki süre kaç saniyeydi?',
-      answers: ['4.08'],
-      hint: '4 ile 5 saniye arası ⏱️ virgülden sonrasını da yazın',
+      options: ['4.18', '4.08', '3.98', '4.28'],
+      answer: 2,
+      hint: '4 saniyeyi geçmişti ama çok az ⏱️',
     },
     q6: {
       photo: 'assets/quiz/q6.jpg',

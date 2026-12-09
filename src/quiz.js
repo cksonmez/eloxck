@@ -24,7 +24,10 @@ G.quizMatch = function (answers, input) {
   if (!v) return false;
   return (answers || []).some((a) => {
     const n = norm(a);
-    if (/^\d+$/.test(n)) return String(input).replace(/\D/g, '') === n;
+    if (/^\d+$/.test(n)) {
+      const m = String(input).match(/\d+(?:[.,]\d+)*/); // yazılan ilk sayı: "19 Ağustos 2026" → 19
+      return !!m && m[0].replace(/\D/g, '') === n;
+    }
     return v === n || (n.length >= 5 && v.includes(n));
   });
 };
@@ -41,7 +44,7 @@ G.quizUI = function (Q, o = {}) {
   const L = 'ABCD';
   const photo = Q.photo ? `<img class="ph" src="${G.quizImg(Q.photo)}" alt="">` : '';
   el.innerHTML = `<div class="card${imgOpts ? ' wide' : ''}">${photo}<div class="num">❓ Soru ${o.n || ''}</div><div class="q"></div>
-    ${isText ? '<input type="text" autocomplete="off" spellcheck="false" placeholder="cevabı yazın, Enter ↵">'
+    ${isText ? `<div class="inrow"><input type="text" autocomplete="off" spellcheck="false" placeholder="${Q.suffix ? '…' : 'cevabı yazın, Enter ↵'}">${Q.suffix ? '<span class="suf"></span>' : ''}</div>${Q.suffix ? '<div class="sub">yazın, Enter ↵</div>' : ''}`
       : `<div class="opts${imgOpts ? ' grid' : ''}">${Q.options.map((x, i) => `<div class="opt" data-i="${i}"><span class="mk e">🔱</span>${
         x && x.img ? `<img src="${x.img}" alt=""><span class="lt">${L[i]}</span>` : '<span class="tx"></span>'}<span class="mk c">🏹</span></div>`).join('')}</div>
          <div class="who"><span class="pe"></span><span class="pc"></span></div>`}
@@ -49,6 +52,7 @@ G.quizUI = function (Q, o = {}) {
   const qEl = el.querySelector('.q');
   qEl.textContent = Q.q;
   if (Q.q.length > 110) qEl.classList.add('long');
+  if (Q.suffix) el.querySelector('.suf').textContent = Q.suffix;
   if (!isText) el.querySelectorAll('.opt .tx').forEach((s) => { s.textContent = Q.options[+s.parentNode.dataset.i]; });
   document.body.appendChild(el);
   const card = el.querySelector('.card');
@@ -154,6 +158,10 @@ G.bdayCss = function () {
   .bq .who{display:flex;justify-content:space-between;font-size:15px;margin-top:8px}
   .bq .pe{color:#c2185b}.bq .pc{color:#1d4ed8}
   .bq input{font:inherit;font-size:24px;width:90%;padding:10px 14px;border:3px solid #c084fc;border-radius:12px;text-align:center;outline:none;box-sizing:border-box}
+  .bq .inrow{display:flex;align-items:center;justify-content:center;gap:12px}
+  .bq .inrow .suf{font-size:26px;font-weight:bold;color:#7c3aed;white-space:nowrap}
+  .bq .inrow:has(.suf) input{width:110px;flex:none}
+  .bq .sub{color:#9b8bb4;font-size:14px;margin-top:6px}
   .bq .msg{min-height:30px;font-size:21px;font-weight:bold;margin-top:12px}
   .bq .msg.good{color:#16a34a}.bq .msg.bad{color:#e11d48}
   .bq .hint{color:#7c3aed;font-size:17px}
