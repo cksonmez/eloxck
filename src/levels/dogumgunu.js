@@ -15,6 +15,8 @@
 //     · süreli kapı (Elif yüksekteki plakada) → SORU KAPISI 5 → son mum → MUM KAPISI (22 mum)
 //  6) Pasta: ikiniz de pastanın yanında sarılın → mumlar yanar, dilek tutun, aynı anda üfleyin (Elif F + Çağrı K)
 (() => {
+  // Harita yarına kadar gizli: harita seçiminde sadece adresin sonuna ?harita eklenince görünür
+  if (!new URLSearchParams(location.search).has('harita')) return;
   const F0 = 2700; // başlangıç
   const F1 = 2300; // balon bahçesinin üstü
   const F2 = 1850; // kalp yolu

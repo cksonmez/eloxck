@@ -8,6 +8,7 @@ window.G = window.G || {};
 G.BDAY = {
   name: 'Elif',
   age: 22,
+  cakeText: 'iyi ki doğdun güzelimmm', // pastanın üstündeki yazı
   // Sürpriz ekranının açıldığı gün (yerel saatle): bu günün 00:00'ından ertesi sabah 06:00'ya kadar
   date: { y: 2026, m: 12, d: 10 },
 

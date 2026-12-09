@@ -1,6 +1,7 @@
 // 00:00 SÜRPRİZİ 🎂 — oyunun üstünde açılan doğum günü ekranı (telefonda da çalışır).
 // Ne zaman açılır: G.BDAY.date gününün 00:00'ından ertesi sabah 06:00'ya kadar,
-// ya da adresin sonuna ?dogumgunu eklenince (deneme için). ?elif linki gece yarısından az önce açılırsa geri sayım gösterir.
+// ya da adresin sonuna ?dogumgunu eklenince (deneme için). Gece yarısından önce açılırsa geri sayım gösterir,
+// 00:00'da şarkı çalar. Geri sayımı denemek için: ?sayim=15
 // Yazılar: src/dogumgunu.js
 (() => {
   const B = G.BDAY;
@@ -10,7 +11,10 @@
   const start = new Date(B.date.y, B.date.m - 1, B.date.d, 0, 0, 0);
   const end = new Date(B.date.y, B.date.m - 1, B.date.d + 1, 6, 0, 0);
   const now = new Date();
-  const soon = q.has('elif') && start - now > 0 && start - now < 3 * 3600 * 1000; // ?elif linki gece yarısından az önce açılırsa geri sayım
+  const soon = start - now > 0 && start - now < 6 * 3600 * 1000; // gece yarısından önce açılırsa geri sayım
+  // deneme: ?sayim=15 → 15 saniyelik geri sayım
+  const testSec = parseInt(q.get('sayim'), 10);
+  const target = testSec > 0 ? new Date(now.getTime() + testSec * 1000) : start;
 
   // ---------------------------------------------------------------- DOĞUM GÜNÜ ŞARKISI (herkese açık eski ezgi)
   G.hbdSong = function (ctx, vol = 0.09) {
@@ -42,7 +46,7 @@
     return t - ctx.currentTime;
   };
 
-  if (!force && !(now >= start && now < end) && !soon) return;
+  if (!force && !(testSec > 0) && !(now >= start && now < end) && !soon) return;
 
   const css = `
   #bday{position:fixed;inset:0;z-index:50;overflow:hidden;color:#fff;font-family:"Trebuchet MS","Segoe UI",sans-serif;
@@ -175,40 +179,73 @@
       <rect x="70" y="118" width="170" height="52" rx="10" fill="#c084fc"/><rect x="70" y="140" width="170" height="9" fill="#fff" opacity=".85"/>
       <rect x="70" y="116" width="170" height="10" rx="5" fill="#fff"/>
       ${Array.from({ length: 8 }, (_, i) => `<circle cx="${81 + i * 21}" cy="126" r="${i % 2 ? 8 : 5}" fill="#fff"/>`).join('')}
-      <text x="155" y="232" font-size="26" text-anchor="middle" fill="#c2185b" font-weight="bold" font-family="Trebuchet MS">${B.name} ${B.age}</text>
+      <text x="155" y="230" font-size="21" text-anchor="middle" fill="#c2185b" font-weight="bold" font-family="Trebuchet MS">${B.cakeText || 'İyi ki doğdun ' + B.name}</text>
       ${cands.join('')}</svg>`;
   }
 
   // ---------------------------------------------------------------- akış
   function show(html) { stage.innerHTML = `<div class="fade">${html}</div>`; return stage.firstChild; }
+  let sang = false; // şarkı gece yarısı çaldıysa pastada tekrar çalmasın
 
+  // Gece yarısına kadar geri sayım. "Sesi aç"a dokunulursa son 10 saniye bip sesi, 00:00'da şarkı çalar.
   function countdown() {
-    const el = show(`<h2>Bir şey hazırlanıyor… 🤫</h2><div class="count">--:--:--</div><p class="small">gece yarısı kendiliğinden açılacak</p>`);
+    const el = show(`<h2>${B.name}im bitanem, bir şey hazırlanıyor… 🤫</h2><div class="count">--:--:--</div>
+      <button class="snd">🔔 Sesi aç, birlikte sayalım</button><p class="small">gece yarısı kendiliğinden açılacak · ekranı kapatma 😉</p>`);
     const c = el.querySelector('.count');
-    const tick = () => {
-      const ms = start - new Date();
-      if (ms <= 0) { clearInterval(iv); intro(); return; }
-      const s = Math.ceil(ms / 1000);
-      c.textContent = [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((v) => String(v).padStart(2, '0')).join(':');
+    const snd = el.querySelector('.snd');
+    snd.onclick = () => {
+      audio();
+      sfx(880, 0.15);
+      try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch (e) { /* desteklenmiyor */ }
+      snd.textContent = '🔊 ses açık, bekliyoruz…';
+      snd.className = 'ghost snd';
+      snd.onclick = null;
     };
-    const iv = setInterval(tick, 250);
+    let last = -1;
+    const tick = () => {
+      const ms = target - new Date();
+      if (ms <= 0) { clearInterval(iv); midnight(); return; }
+      const s = Math.ceil(ms / 1000);
+      if (s <= 10) {
+        c.textContent = String(s);
+        c.style.fontSize = 'clamp(90px,30vw,220px)';
+        if (s !== last) { c.animate([{ transform: 'scale(1.5)', opacity: 0.3 }, { transform: 'scale(1)', opacity: 1 }], 400); sfx(s <= 3 ? 880 : 660, 0.12, 'triangle', 0.07); }
+      } else {
+        c.textContent = [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((v) => String(v).padStart(2, '0')).join(':');
+      }
+      last = s;
+    };
+    const iv = setInterval(tick, 200);
     tick();
   }
 
+  // 00:00: havai fişek + konfeti + şarkı
+  function midnight() {
+    confetti(220);
+    fwOn = true;
+    if (AC) { G.hbdSong(AC); sang = true; }
+    const el = show(`<h1>İyi ki doğdun<br>${B.name}im bitanem! 🎂</h1><p>${B.age} yaşın kutlu olsun 💖</p>
+      <p>Şimdi bir dilek tut,<br>sonra mumları üfle ✨</p><button>Hazırım 💖</button>`);
+    el.querySelector('button').onclick = () => { audio(); fwOn = false; cakeStep(); };
+  }
+
   function intro() {
-    const el = show(`<h2>10 Aralık · 00:00</h2><h1>${B.name}’cim… 🎂</h1>
+    const el = show(`<h1>${B.name}im bitanem… 🎂</h1>
       <p>Bugün senin günün. Önce bir dilek tut,<br>sonra mumları üfle ✨</p><button>Hazırım 💖</button>`);
     el.querySelector('button').onclick = () => { audio(); sfx(880, 0.2); cakeStep(); };
   }
 
   let blowing = false;
+  let mic = null; // açık mikrofon (tekrar üflerken yeniden izin istemesin)
   function cakeStep() {
-    const el = show(`<h1>İyi ki doğdun ${B.name}! 🎉</h1><div class="cake">${cakeSVG(B.age)}</div>
+    blowing = false;
+    const el = show(`<h1>${B.name}im bitanem 💖</h1><div class="cake">${cakeSVG(B.age)}</div>
       <p><b>Dilek tut 🤫</b> sonra pastaya <b>dokunarak</b> mumları üfle</p>
-      <button class="ghost mic">🎤 ya da gerçekten üfle</button>`);
+      <button class="ghost mic">🎤 ya da telefona gerçekten üfle</button><p class="small micinfo"></p>`);
     const cake = el.querySelector('.cake');
     const left = () => [...cake.querySelectorAll('.cd:not(.out)')];
     const blow = (k) => {
+      if (blowing) return;
       const l = left();
       for (let i = 0; i < k && l.length; i++) {
         const c = l.splice(Math.floor(Math.random() * l.length), 1)[0];
@@ -217,30 +254,65 @@
       }
       if (!left().length) done();
     };
-    const dur = audio() ? G.hbdSong(AC) : 0;
-    cake.onclick = () => { if (!blowing) blow(3 + Math.floor(Math.random() * 3)); };
-    el.querySelector('.mic').onclick = async (ev) => {
-      const btn = ev.currentTarget;
+    const dur = !sang && audio() ? G.hbdSong(AC) : 0;
+    sang = false;
+    cake.onclick = () => blow(3 + Math.floor(Math.random() * 3));
+    const btn = el.querySelector('.mic');
+    const info = el.querySelector('.micinfo');
+    btn.onclick = () => listen();
+    if (mic) listen();
+
+    // Üfleme: mikrofona gelen sesin gücü (RMS) ortamın gürültüsünden belirgin şekilde yükselirse.
+    // Telefonların gürültü engelleme / otomatik ses ayarı üflemeyi siler: kapatılıyor.
+    async function listen() {
+      const ctx = audio();
+      if (ctx && ctx.state === 'suspended') ctx.resume();
+      btn.onclick = null;
+      btn.textContent = '🎤 açılıyor…';
       try {
-        const s = await navigator.mediaDevices.getUserMedia({ audio: true });
-        btn.textContent = '🎤 üfle!';
-        const src = audio().createMediaStreamSource(s), an = AC.createAnalyser();
-        an.fftSize = 512; src.connect(an);
-        const buf = new Uint8Array(an.fftSize);
+        if (!mic) {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+          });
+          const src = ctx.createMediaStreamSource(stream);
+          const an = ctx.createAnalyser();
+          an.fftSize = 1024;
+          an.smoothingTimeConstant = 0.2;
+          const mute = ctx.createGain();
+          mute.gain.value = 0;
+          src.connect(an);
+          an.connect(mute).connect(ctx.destination); // bazı tarayıcılar çıkışa bağlı olmayanı çalıştırmıyor
+          mic = { stream, an, buf: new Float32Array(an.fftSize) };
+        }
+        if (ctx.state === 'suspended') await ctx.resume();
+        btn.textContent = '🎤 şimdi üfle! 🌬️';
+        let floor = 0, n = 0, hot = 0;
         const iv = setInterval(() => {
-          an.getByteTimeDomainData(buf);
-          let sum = 0; for (const v of buf) sum += (v - 128) * (v - 128);
-          if (Math.sqrt(sum / buf.length) > 22) blow(2);
-          if (!left().length) { clearInterval(iv); s.getTracks().forEach((t) => t.stop()); }
-        }, 120);
-      } catch (e) { btn.textContent = 'mikrofon açılmadı: pastaya dokun 🙂'; }
-    };
+          if (!document.body.contains(cake) || blowing) { clearInterval(iv); return; }
+          mic.an.getFloatTimeDomainData(mic.buf);
+          let sum = 0;
+          for (const v of mic.buf) sum += v * v;
+          const rms = Math.sqrt(sum / mic.buf.length);
+          if (n < 8) { floor = Math.max(floor, rms); n++; return; } // ilk ~0,5 sn: ortamın sesi
+          const loud = rms > Math.max(0.03, floor * 3);
+          if (!loud) floor = floor * 0.97 + rms * 0.03; // ortam sesi yavaşça güncellenir
+          hot = loud ? hot + 1 : 0;
+          info.textContent = loud ? '🌬️🌬️🌬️' : '';
+          if (hot >= 2) blow(2); // kısa bir tık değil, gerçek üfleme
+        }, 60);
+      } catch (e) {
+        btn.textContent = '🎤 mikrofon açılmadı';
+        info.textContent = 'Pastaya dokunarak üfleyebilirsin 🙂';
+      }
+    }
+
     let finished = false;
     function done() {
       if (finished) return;
       finished = true;
       blowing = true;
-      el.querySelector('.mic').style.display = 'none';
+      btn.style.display = 'none';
+      info.textContent = '';
       cake.querySelector('.glw').style.opacity = 0;
       confetti(260);
       fwOn = true;
@@ -258,22 +330,10 @@
   function letterStep() {
     const L = B.letter;
     const img = L.photo ? `<img src="assets/memories/${L.photo}.jpg" alt="">` : '';
-    const el = show(`<div class="letter">${img}<h3>${L.title}</h3><div>${esc(L.text)}</div><div class="from">— ${esc(L.from)} 💖</div></div>
-      <button>Bir hediye daha var 🎁</button>`);
+    const el = show(`<div class="letter">${img}<h3>${esc(L.title)}</h3><div>${esc(L.text)}</div><div class="from">— ${esc(L.from)} 💖</div></div>
+      <button class="ghost again">🎂 Pastayı tekrar üfle</button>`);
     confetti(80);
-    el.querySelector('button').onclick = giftStep;
-  }
-
-  function giftStep() {
-    const mobile = matchMedia('(pointer: coarse)').matches;
-    const el = show(`<h1>🎁 Yeni harita açıldı!</h1>
-      <h2>“${B.name} ${B.age}: Doğum Günü”</h2>
-      <p>22 mum, soru kapıları, balonlar ve en sonda kocaman bir pasta.<br>Ama tek başına olmaz: <b>birlikte oynanacak</b> 💞</p>
-      <p class="small">${mobile ? 'Bilgisayarda, aynı klavyede ikimiz oynuyoruz. Yarın görüşünce 😌' : 'İkimiz yan yana olunca başlıyoruz 😌'}</p>
-      ${mobile ? '<button class="ghost again">🎂 Pastayı tekrar üfle</button>' : '<button class="go">Haritaya göz at 🗺️</button><button class="ghost again">🎂 Tekrar</button>'}`);
-    const go = el.querySelector('.go');
-    if (go) go.onclick = close;
-    el.querySelector('.again').onclick = () => { fwOn = false; parts = []; blowing = false; cakeStep(); };
+    el.querySelector('.again').onclick = () => { fwOn = false; parts = []; cakeStep(); };
   }
 
   function esc(s) { return String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }
@@ -285,5 +345,5 @@
   }
 
   G.bdayOverlay = true;
-  if (!force && now < start) countdown(); else intro();
+  if (testSec > 0 || (!force && target > now)) countdown(); else intro();
 })();
