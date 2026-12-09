@@ -74,6 +74,8 @@
   #bday .fade{animation:fin .8s ease both}
   @keyframes fin{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
   @keyframes pop{from{opacity:0;transform:scale(.4) rotate(-6deg)}to{opacity:1;transform:none}}
+  #bday .gift{font-size:clamp(110px,32vw,200px);cursor:pointer;display:inline-block;margin:4vh 0 1vh}
+  #bday .map{font-size:clamp(70px,20vw,120px);display:inline-block}
   #bday .env{font-size:clamp(90px,28vw,170px);margin-top:10vh}
   #bday .book{position:relative;padding:26px 14px 18px}
   #bday .paper{position:relative;padding:2.2em 1.6em 1em;font-family:Georgia,"Times New Roman",serif;transform-origin:50% 50%;
@@ -220,7 +222,7 @@
   }
 
   // ---------------------------------------------------------------- akış
-  function show(html) { stage.innerHTML = `<div class="fade">${html}</div>`; return stage.firstChild; }
+  function show(html) { stage.innerHTML = `<div class="fade">${html}</div>`; stage.scrollTop = 0; stage.scrollLeft = 0; return stage.firstChild; }
   let sang = false; // şarkı gece yarısı çaldıysa pastada tekrar çalmasın
 
   // Gece yarısına kadar geri sayım. "Sesi aç"a dokunulursa son 10 saniye bip sesi, 00:00'da şarkı çalar.
@@ -376,7 +378,7 @@
         <div class="pg"></div>
         <div class="nav"><button class="ghost prev">‹ geri</button><span class="dots"></span><button class="next">devam ›</button></div>
       </div></div>
-      <button class="ghost again" style="display:none">🎂 Pastayı tekrar üfle</button>`);
+      <button class="again" style="display:none">Bir hediye daha var 🎁</button>`);
     const paper = el.querySelector('.paper');
     const pg = el.querySelector('.pg');
     const prev = el.querySelector('.prev');
@@ -409,6 +411,7 @@
       again.style.display = last ? '' : 'none';
       paper.scrollTop = 0;
       stage.scrollTop = 0;
+      stage.scrollLeft = 0;
     };
     // sayfa çevirme: kâğıt kendi kenarından döner, içerik değişir, öbür yüzü açılır
     const turn = (d) => {
@@ -423,7 +426,7 @@
         render();
         const inn = paper.animate([{ transform: `perspective(1400px) rotateY(${d > 0 ? 90 : -90}deg)` }, { transform: 'perspective(1400px) rotateY(0)' }],
           { duration: 420, easing: 'ease-out', fill: 'forwards' });
-        inn.onfinish = () => { out.cancel(); inn.cancel(); busy = false; };
+        inn.onfinish = () => { out.cancel(); inn.cancel(); busy = false; stage.scrollLeft = 0; };
         for (let i = 0; i < 12; i++) heartAt(innerWidth * DPR * (0.2 + Math.random() * 0.6), innerHeight * DPR * (0.5 + Math.random() * 0.3));
       };
     };
@@ -438,8 +441,39 @@
       if (Math.abs(dx) > 50) turn(dx < 0 ? 1 : -1);
       sx = null;
     });
-    again.onclick = () => { heartsOn = false; fwOn = false; parts = []; cakeStep(); };
+    again.onclick = () => { heartsOn = false; giftStep(); };
     render();
+  }
+
+  // Hediye: kutu sallanır, dokununca açılır → yarın birlikte oynanacak yeni harita
+  function giftStep() {
+    const el = show(`<h2>Bir hediye daha var…</h2><div class="gift">🎁</div><p class="small">açmak için kutuya dokun</p>`);
+    const box = el.querySelector('.gift');
+    box.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-10deg)' }, { transform: 'rotate(10deg)' }, { transform: 'rotate(0)' }],
+      { duration: 600, iterations: Infinity, easing: 'ease-in-out' });
+    box.onclick = () => {
+      box.onclick = null;
+      sfx(700, 0.3, 'triangle', 0.07);
+      box.getAnimations().forEach((a) => a.cancel());
+      box.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.6)', opacity: 0 }], { duration: 450, fill: 'forwards' })
+        .onfinish = () => {
+          confetti(200);
+          fwOn = true;
+          heartsOn = true;
+          const e2 = show(`<div class="map">🗺️</div>
+            <h1>Yeni bir haritamız var!</h1>
+            <h2>“${B.name} ${B.age}” 🎂</h2>
+            <p>Yarın beraber oynayacağımız, sadece senin için yapılmış bir harita:<br>
+              22 mum, soru kapıları, balonlar, gizli odalar<br>ve en sonda kocaman bir pasta 🎂</p>
+            <p>Ama tek başına olmaz, <b>ikimiz birlikte</b> oynayacağız 💞</p>
+            <p class="small">Yarın görüşünce 😌</p>
+            <button class="ghost re">💌 Mektubu tekrar oku</button><button class="ghost again">🎂 Pastayı tekrar üfle</button>`);
+          e2.querySelector('.map').animate([{ transform: 'scale(.2) rotate(-30deg)', opacity: 0 }, { transform: 'scale(1.2) rotate(8deg)', opacity: 1 }, { transform: 'none' }],
+            { duration: 800, easing: 'ease-out' });
+          e2.querySelector('.re').onclick = () => { fwOn = false; letterStep(); };
+          e2.querySelector('.again').onclick = () => { heartsOn = false; fwOn = false; parts = []; cakeStep(); };
+        };
+    };
   }
 
   function esc(s) { return String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }
