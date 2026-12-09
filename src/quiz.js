@@ -6,6 +6,17 @@ window.G = window.G || {};
 
 G.quizImg = (p) => (/[/.]/.test(p) ? p : `assets/memories/${p}.jpg`);
 
+// soruların resimlerini önceden indir (kart açılınca beklemesin)
+G.quizPreload = function () {
+  if (G._quizPre) return;
+  G._quizPre = [];
+  const qs = (G.BDAY && G.BDAY.questions) || {};
+  Object.values(qs).forEach((Q) => {
+    const srcs = [Q.photo && G.quizImg(Q.photo)].concat((Q.options || []).map((x) => x && x.img));
+    srcs.filter(Boolean).forEach((src) => { const im = new Image(); im.src = src; G._quizPre.push(im); });
+  });
+};
+
 // cevap karşılaştırma: harf/boşluk/noktalama fark etmez; sayı cevaplarda yalnız rakamlar
 G.quizMatch = function (answers, input) {
   const norm = (s) => String(s).toLocaleLowerCase('tr').replace(/[\s.,'’!?\-]/g, '');
@@ -134,7 +145,7 @@ G.bdayCss = function () {
   .bq .opt.le.lc{border-color:#c084fc;background:linear-gradient(90deg,#ffe3ee,#e3efff)}
   .bq .opts.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
   .bq .opts.grid .opt{margin:0;padding:6px;display:block}
-  .bq .opts.grid .opt img{width:100%;max-height:34vh;object-fit:contain;border-radius:8px;display:block;margin:0 auto}
+  .bq .opts.grid .opt img{width:100%;aspect-ratio:600/836;max-height:34vh;object-fit:contain;border-radius:8px;display:block;margin:0 auto}
   .bq .opts.grid .opt .mk{position:absolute;top:2px;width:auto;font-size:26px;filter:drop-shadow(0 1px 2px #000a)}
   .bq .opts.grid .opt .e{left:6px}.bq .opts.grid .opt .c{right:6px}
   .bq .opts.grid .opt .lt{display:block;font-weight:bold;margin-top:4px}

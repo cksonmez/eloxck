@@ -38,6 +38,7 @@ Object.assign(G.GameScene.prototype, {
       d.setTint(0xffd9a0);
       this.candleDoors.push({ id: cd.id, n: cd.n, txt, open: false });
     }
+    if ((L.quizzes || []).length && G.quizPreload) G.quizPreload();
     (L.quizzes || []).forEach((qz, i) => {
       const img = this.add.image(qz.x, qz.y + 2, 'quizBoard').setOrigin(0.5, 1).setDepth(3);
       const t = this.add.text(qz.x, qz.y - 70, `❓\nSoru ${i + 1}`, {

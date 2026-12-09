@@ -27,9 +27,9 @@
   <div class="list" id="list"></div>
 
   <script>window.G = window.G || {};</script>
-  <script src="src/audio.js?v=20261210-0100"></script>
-  <script src="src/dogumgunu.js?v=20261210-0100"></script>
-  <script src="src/quiz.js?v=20261210-0100"></script>
+  <script src="src/audio.js?v=20261210-0130"></script>
+  <script src="src/dogumgunu.js?v=20261210-0130"></script>
+  <script src="src/quiz.js?v=20261210-0130"></script>
   <script>
     const Qs = G.BDAY.questions;
     const ids = Object.keys(Qs);
@@ -62,6 +62,7 @@
     }
     document.getElementById('all').onclick = () => { G.audio.init(); open(0, true); };
     document.getElementById('reset').onclick = () => { for (const k in st) delete st[k]; render(); };
+    G.quizPreload();
     render();
   </script>
 </body>
