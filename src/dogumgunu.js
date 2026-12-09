@@ -28,49 +28,59 @@ G.BDAY = {
 
 
   // ---------------------------------------------------------------- SORU KAPILARI
-  // Haritadaki 5 soru kapısı (q1…q5). Kapının önünde ikiniz de durup S / ↓ basınca soru açılır.
+  // Kapının önünde ikiniz de durup S / ↓ basınca soru açılır. Test sayfası: sorular.html
   //
   //  Şıklı soru:   options: [...4 şık...], answer: doğru şıkkın sırası (1, 2, 3 ya da 4)
-  //                İkiniz de AYNI şıkkı seçince kapı açılır (Elif A/D + S, Çağrı ←/→ + ↓)
+  //                Şık yazı ya da görsel olabilir: { img: 'assets/quiz/....jpg' }
+  //                İkiniz de AYNI şıkkı seçince kapı açılır (Elif W/S + F, Çağrı ↑/↓ + K)
   //  Açık uçlu:    answers: ['kabul edilen cevap', 'başka yazılışı', ...]
-  //                Büyük/küçük harf, boşluk ve noktalama fark etmez.
+  //                Büyük/küçük harf, boşluk ve noktalama fark etmez. Sayı cevaplarda
+  //                sadece rakamlara bakılır ("4,08 saniye" = "4.08").
   //  hint:         iki yanlıştan sonra görünen ipucu (isteğe bağlı)
   //  photo:        sorunun üstünde görünen fotoğraf (isteğe bağlı)
-  //
-  // ŞİMDİLİK yer tutucu sorular var: Çağrı kendi fotoğraflı sorularıyla değiştirecek.
   questions: {
     q1: {
-      photo: null,
-      q: 'Isınma sorusu 🎂 Elif bugün kaç yaşına giriyor?',
-      options: ['21', '22', '23', 'Hep 18 💅'],
-      answer: 2,
-      hint: 'Pastada kaç mum vardı? 🕯️',
+      photo: 'assets/quiz/q1.jpg',
+      q: 'Evet, ışığın gazabına uğrayan o fotoğraf 📸 Peki bu fotoğrafı çektiğimiz yer olan Koru metronun ikinci çıkışından sola ve sonra da sağa dönüp gittiğimiz o ara yolda, sondan kaçıncı bankta oturup çektik bu fotoğrafı?',
+      answers: ['2', 'iki', 'ikinci', 'sondan iki'],
+      hint: 'Sondan sayın 😉 ne en sondaki, ne de çok uzakta',
     },
     q2: {
-      photo: null,
-      q: 'Elif hangi gün doğdu? (10 Aralık 2001)',
-      options: ['Pazartesi', 'Cuma', 'Pazar', 'Çarşamba'],
-      answer: 1,
-      hint: 'Haftanın en sevilmeyen günü… ama o gün çok güzel bir şey oldu 💖',
+      photo: 'assets/quiz/q2.jpg',
+      q: 'Yes aşkım, senle ilk fotomuz 🥹 Manyak iyi bir foto, üşümüş, uykusuz, yorgun… Peki bunu nerede çekmiştik? Aşağıdaki yerlerden hangisi?',
+      options: [
+        { img: 'assets/quiz/q2_y1.jpg' },
+        { img: 'assets/quiz/q2_y2.jpg' },
+        { img: 'assets/quiz/q2_dogru.jpg' },
+        { img: 'assets/quiz/q2_y3.jpg' },
+      ],
+      answer: 3,
+      hint: 'Kırmızı iğnelere iyi bakın 📍',
     },
     q3: {
-      photo: null,
-      q: 'Elif’in doğduğu yıl? (yazın, Enter’a basın)',
-      answers: ['2001'],
-      hint: '20…01 🙂',
+      photo: 'assets/quiz/q3.jpg',
+      q: 'Herkese gücünü gösteren Elif’omun o yumruğu 💪 Yumruk makinesine attığın o efsane yumruktan aldığın skor kaçtı?',
+      answers: ['1500'],
+      hint: '1000’den fazla, 2000’den az 💥',
     },
     q4: {
-      photo: null,
-      q: 'Bu oyunun adı ne? (yazın, Enter’a basın)',
-      answers: ['eloxck'],
-      hint: 'Harita seçim ekranının en üstünde kocaman yazıyor 👀',
+      photo: 'assets/quiz/q4.jpg',
+      q: 'Peki ya bu efsane günün tarihi? Aşağıdakilerden hangisi? 🏁',
+      options: ['12 Ağustos 2026', '19 Ağustos 2026', '19 Temmuz 2026', '26 Ağustos 2026'],
+      answer: 2,
+      hint: 'Ağustos ayıydı ☀️',
     },
     q5: {
-      photo: null,
-      q: 'Son soru 💞 Çağrı Elif’i ne kadar seviyor?',
-      options: ['Çok', 'Çok çok', 'Pastadaki mumlar kadar', 'Hepsinden fazla ♾️'],
-      answer: 4,
-      hint: 'Ölçülemez 😌',
+      photo: 'assets/quiz/q5.jpg',
+      q: 'Bu elmaları birlikte manyak iyi bir şekilde toplayıp beraber yediğimiz gün 🍏 yarışta aramızdaki süre kaç saniyeydi?',
+      answers: ['4.08'],
+      hint: '4 ile 5 saniye arası ⏱️ virgülden sonrasını da yazın',
+    },
+    q6: {
+      photo: 'assets/quiz/q6.jpg',
+      q: 'Sana yemek yapmayı, bunları beğenmeni çok seviyorum 🥰 Hep yaparım sana yemek, hep sev sen (sen de yapabilirsin arada istersen, sorun olmaz 😌). Bu gün sana ne yemek yapmıştım?',
+      answers: ['tavuk pilav', 'tavuklu pilav', 'pilav tavuk', 'pilav üstü tavuk', 'tavuk ve pilav'],
+      hint: 'İçinde pirinç var 🍚',
     },
   },
 };

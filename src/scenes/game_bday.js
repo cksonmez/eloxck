@@ -303,85 +303,19 @@ Object.assign(G.GameScene.prototype, {
 
   openQuiz(qz) {
     const Q = (G.BDAY && G.BDAY.questions && G.BDAY.questions[qz.id]) || { q: 'Soru yok 🙂', options: ['Devam'], answer: 1 };
-    G.bdayCss();
     this.scene.pause();
     const kb = this.game.input.keyboard;
     kb.enabled = false;
-    const el = document.createElement('div');
-    el.className = 'bq';
-    const isText = !Q.options;
-    const photo = Q.photo ? `<img src="assets/memories/${Q.photo}.jpg" alt="">` : '';
-    el.innerHTML = `<div class="card">${photo}<div class="num">❓ Soru ${qz.n}</div><div class="q"></div>
-      ${isText ? '<input type="text" autocomplete="off" spellcheck="false" placeholder="cevabı yazın, Enter ↵">'
-        : `<div class="opts">${Q.options.map((o, i) => `<div class="opt" data-i="${i}"><span class="mk e">🔱</span><span class="tx"></span><span class="mk c">🏹</span></div>`).join('')}</div>
-           <div class="who"><span class="pe">Elif: W/S seç · F kilitle</span><span class="pc">Çağrı: ↑/↓ seç · K kilitle</span></div>`}
-      <div class="msg"></div><div class="hint"></div><div class="foot">Esc: kapat</div></div>`;
-    el.querySelector('.q').textContent = Q.q;
-    if (!isText) el.querySelectorAll('.opt .tx').forEach((s, i) => { s.textContent = Q.options[i]; });
-    document.body.appendChild(el);
-    const msg = el.querySelector('.msg');
-    const hint = el.querySelector('.hint');
-    const say = (m, cls) => { msg.textContent = m; msg.className = 'msg ' + (cls || ''); };
-    const wrong = (m) => {
-      qz.wrong++;
-      say(m, 'bad');
-      G.sfx('hurt');
-      const card = el.querySelector('.card');
-      card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
-      if (qz.wrong >= 2 && Q.hint) hint.textContent = '💡 ' + Q.hint;
-    };
-    const close = (ok) => {
-      removeEventListener('keydown', onKey, true);
-      el.remove();
-      kb.enabled = true;
-      this.input.keyboard.resetKeys();
-      this.scene.resume();
-      if (ok) this.solveQuiz(qz);
-    };
-    const sel = [0, 0], lock = [false, false]; // [Elif, Çağrı]
-    const draw = () => {
-      el.querySelectorAll('.opt').forEach((o, i) => {
-        o.querySelector('.e').style.visibility = sel[0] === i ? 'visible' : 'hidden';
-        o.querySelector('.c').style.visibility = sel[1] === i ? 'visible' : 'hidden';
-        o.classList.toggle('le', lock[0] && sel[0] === i);
-        o.classList.toggle('lc', lock[1] && sel[1] === i);
-      });
-      el.querySelector('.pe').textContent = lock[0] ? 'Elif kilitledi ✔' : 'Elif: W/S seç · F kilitle';
-      el.querySelector('.pc').textContent = lock[1] ? 'Çağrı kilitledi ✔' : 'Çağrı: ↑/↓ seç · K kilitle';
-    };
-    const check = () => {
-      if (!(lock[0] && lock[1])) { say(lock[0] || lock[1] ? 'Diğerini bekliyoruz… 👀' : ''); return; }
-      if (sel[0] !== sel[1]) { lock[0] = lock[1] = false; draw(); wrong('Aynı şıkkı seçmediniz 🙈 Anlaşın, birlikte seçin'); return; }
-      if (sel[0] + 1 === Q.answer) { say('Doğru! 💞', 'good'); G.jingle([659, 784, 1047, 1319], 0.09); setTimeout(() => close(true), 900); return; }
-      lock[0] = lock[1] = false; draw(); wrong('Yanlış 💔 Bir daha düşünün');
-    };
-    const n = isText ? 0 : Q.options.length;
-    const onKey = (e) => {
-      const k = e.code;
-      if (k === 'Escape') { e.preventDefault(); close(false); return; }
-      if (isText) {
-        if (k === 'Enter' || k === 'NumpadEnter') {
-          e.preventDefault();
-          const norm = (s) => String(s).toLocaleLowerCase('tr').replace(/[\s.,'’!?\-]/g, '');
-          const v = norm(el.querySelector('input').value);
-          if (!v) return;
-          if ((Q.answers || []).some((a) => norm(a) === v)) { say('Doğru! 💞', 'good'); G.jingle([659, 784, 1047, 1319], 0.09); setTimeout(() => close(true), 900); }
-          else wrong('Olmadı 💔 Bir daha deneyin');
-        }
-        return;
-      }
-      const map = { KeyW: [0, -1], KeyS: [0, 1], ArrowUp: [1, -1], ArrowDown: [1, 1] };
-      if (map[k]) { const [w, d] = map[k]; if (!lock[w]) { sel[w] = (sel[w] + d + n) % n; G.sfx('click'); draw(); } e.preventDefault(); return; }
-      if (k === 'KeyF' || k === 'KeyG') { lock[0] = !lock[0]; G.sfx('click'); draw(); check(); e.preventDefault(); }
-      if (k === 'KeyK' || k === 'KeyL' || k === 'Numpad2') { lock[1] = !lock[1]; G.sfx('click'); draw(); check(); e.preventDefault(); }
-    };
-    addEventListener('keydown', onKey, true);
-    if (isText) setTimeout(() => el.querySelector('input').focus(), 50);
-    else {
-      // fareyle tıklama: ikisi adına birden seçer (yedek yol)
-      el.querySelectorAll('.opt').forEach((o, i) => { o.onclick = () => { sel[0] = sel[1] = i; lock[0] = lock[1] = true; draw(); check(); }; });
-      draw();
-    }
+    G.quizUI(Q, {
+      n: qz.n,
+      state: qz,
+      onClose: (ok) => {
+        kb.enabled = true;
+        this.input.keyboard.resetKeys();
+        this.scene.resume();
+        if (ok) this.solveQuiz(qz);
+      },
+    });
   },
 
   solveQuiz(qz) {
@@ -492,7 +426,7 @@ Object.assign(G.GameScene.prototype, {
     kb.enabled = false;
     const el = document.createElement('div');
     el.className = 'bq';
-    el.innerHTML = `<div class="card letter">${Lt.photo ? `<img src="assets/memories/${Lt.photo}.jpg" alt="">` : ''}<h3></h3><div class="body"></div><div class="from"></div>
+    el.innerHTML = `<div class="card letter">${Lt.photo ? `<img class="ph" src="${G.quizImg(Lt.photo)}" alt="">` : ''}<h3></h3><div class="body"></div><div class="from"></div>
       <div class="foot">Enter: devam 💖</div></div>`;
     el.querySelector('h3').textContent = Lt.title;
     el.querySelector('.body').textContent = Lt.pages ? Lt.pages.join('\n\n') : Lt.text;
@@ -513,39 +447,3 @@ Object.assign(G.GameScene.prototype, {
     el.querySelector('.foot').onclick = close;
   },
 });
-
-// Soru ve mektup kartlarının görünüşü
-G.bdayCss = function () {
-  if (document.getElementById('bq-css')) return;
-  const s = document.createElement('style');
-  s.id = 'bq-css';
-  s.textContent = `
-  .bq{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:#1b1030aa;font-family:"Trebuchet MS","Segoe UI",sans-serif}
-  .bq .card{background:#fffaf3;color:#3b2050;border:6px solid #ff8fb1;border-radius:18px;padding:22px 26px;width:min(90vw,640px);max-height:92vh;overflow-y:auto;
-    box-shadow:0 14px 50px #000a;text-align:center;animation:bqpop .45s cubic-bezier(.2,1.5,.4,1)}
-  .bq img{max-width:100%;max-height:42vh;border-radius:10px;display:block;margin:0 auto 12px}
-  .bq .num{color:#c2185b;font-weight:bold;font-size:18px}
-  .bq .q{font-size:26px;font-weight:bold;margin:8px 0 16px}
-  .bq .opt{display:flex;align-items:center;gap:10px;background:#f3e8ff;border:3px solid #d8c4f5;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:21px;cursor:pointer}
-  .bq .opt .tx{flex:1}
-  .bq .opt .mk{font-size:22px;width:28px}
-  .bq .opt.le{border-color:#ff4d7d;background:#ffe3ee}
-  .bq .opt.lc{border-color:#3b82f6;background:#e3efff}
-  .bq .opt.le.lc{border-color:#c084fc;background:linear-gradient(90deg,#ffe3ee,#e3efff)}
-  .bq .who{display:flex;justify-content:space-between;font-size:15px;margin-top:8px}
-  .bq .pe{color:#c2185b}.bq .pc{color:#1d4ed8}
-  .bq input{font:inherit;font-size:24px;width:90%;padding:10px 14px;border:3px solid #c084fc;border-radius:12px;text-align:center;outline:none}
-  .bq .msg{min-height:30px;font-size:21px;font-weight:bold;margin-top:12px}
-  .bq .msg.good{color:#16a34a}.bq .msg.bad{color:#e11d48}
-  .bq .hint{color:#7c3aed;font-size:17px}
-  .bq .foot{color:#9b8bb4;font-size:14px;margin-top:10px;cursor:pointer}
-  .bq .letter{text-align:left;white-space:pre-wrap}
-  .bq .letter h3{color:#c2185b;font-size:30px;margin:0 0 12px}
-  .bq .letter .body{font-size:21px;line-height:1.55}
-  .bq .letter .from{text-align:right;font-weight:bold;color:#c2185b;font-size:21px;margin-top:14px}
-  .bq .letter .foot{text-align:center}
-  .bq .shake{animation:bqshake .4s}
-  @keyframes bqpop{from{opacity:0;transform:scale(.5) rotate(-4deg)}to{opacity:1;transform:none}}
-  @keyframes bqshake{0%,100%{transform:none}20%{transform:translateX(-12px)}40%{transform:translateX(10px)}60%{transform:translateX(-7px)}80%{transform:translateX(5px)}}`;
-  document.head.appendChild(s);
-};
