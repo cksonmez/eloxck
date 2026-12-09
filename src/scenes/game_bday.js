@@ -495,7 +495,7 @@ Object.assign(G.GameScene.prototype, {
     el.innerHTML = `<div class="card letter">${Lt.photo ? `<img src="assets/memories/${Lt.photo}.jpg" alt="">` : ''}<h3></h3><div class="body"></div><div class="from"></div>
       <div class="foot">Enter: devam 💖</div></div>`;
     el.querySelector('h3').textContent = Lt.title;
-    el.querySelector('.body').textContent = Lt.text;
+    el.querySelector('.body').textContent = Lt.pages ? Lt.pages.join('\n\n') : Lt.text;
     el.querySelector('.from').textContent = '— ' + Lt.from + ' 💖';
     document.body.appendChild(el);
     const ready = Date.now() + 1500;

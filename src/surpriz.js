@@ -53,7 +53,7 @@
     background:radial-gradient(ellipse at 50% 110%,#7a3d7a 0%,#3a1f5c 45%,#160b2b 100%);display:flex;align-items:center;justify-content:center;
     -webkit-user-select:none;user-select:none;touch-action:manipulation}
   #bday canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-  #bday .stage{position:relative;z-index:2;text-align:center;width:min(92vw,720px);max-height:100%;overflow-y:auto;padding:4vh 0}
+  #bday .stage{position:relative;z-index:2;text-align:center;width:min(92vw,720px);max-height:100%;overflow-y:auto;overflow-x:hidden;padding:4vh 0}
   #bday h1{font-size:clamp(28px,7vw,64px);margin:0 0 .2em;color:#ffd1e0;text-shadow:0 4px 0 #ff4d7d,0 0 30px #ff8fb1}
   #bday h2{font-size:clamp(18px,4.2vw,30px);margin:.2em 0;color:#ffd166;font-weight:normal}
   #bday p{font-size:clamp(15px,3.6vw,21px);line-height:1.5;margin:.5em 0}
@@ -74,6 +74,27 @@
   #bday .fade{animation:fin .8s ease both}
   @keyframes fin{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
   @keyframes pop{from{opacity:0;transform:scale(.4) rotate(-6deg)}to{opacity:1;transform:none}}
+  #bday .env{font-size:clamp(90px,28vw,170px);margin-top:10vh}
+  #bday .book{position:relative;padding:26px 14px 18px}
+  #bday .paper{position:relative;padding:2.2em 1.6em 1em;font-family:Georgia,"Times New Roman",serif;transform-origin:50% 50%;
+    background:repeating-linear-gradient(#fffaf3 0 31px,#f6dde6 31px 32px);background-position:0 12px;
+    border:none;outline:3px dashed #ffb3cf;outline-offset:-12px;box-shadow:0 0 0 6px #ff8fb1,0 14px 50px #000a;animation:none;white-space:normal}
+  #bday .paper p{font-size:clamp(16px,3.9vw,20px);line-height:32px;margin:0 0 6px;text-indent:1.2em}
+  #bday .paper h3{font-family:"Segoe Script","Brush Script MT","Snell Roundhand",cursive;font-size:clamp(26px,6.5vw,38px);text-align:center;margin:.1em 0 .4em}
+  #bday .paper .from{font-family:"Segoe Script","Brush Script MT","Snell Roundhand",cursive;font-size:clamp(18px,4.6vw,26px);line-height:1.4}
+  #bday .paper .from b{font-size:1.3em}
+  #bday .orn{text-align:center;color:#ff8fb1;letter-spacing:.4em;margin:2px 0 6px;line-height:26px}
+  #bday .more{text-align:right;color:#c2185b;font-style:italic;font-size:15px;opacity:.75}
+  #bday .cn{position:absolute;font-size:28px;animation:beat 1.6s ease-in-out infinite}
+  #bday .cn.tl{top:-14px;left:-12px}#bday .cn.tr{top:-14px;right:-12px;animation-delay:.4s}
+  #bday .cn.bl{bottom:-14px;left:-12px;animation-delay:.8s}#bday .cn.br{bottom:-14px;right:-12px;animation-delay:1.2s}
+  #bday .beat{display:inline-block;animation:beat 1.2s ease-in-out infinite}
+  @keyframes beat{0%,100%{transform:scale(1)}15%{transform:scale(1.25)}30%{transform:scale(1)}45%{transform:scale(1.15)}}
+  #bday .seal{position:absolute;top:-24px;left:50%;margin-left:-24px;width:48px;height:48px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff6b8b,#b8264f);
+    color:#ffd1e0;font-size:24px;line-height:48px;text-align:center;box-shadow:0 3px 8px #0006}
+  #bday .nav{display:flex;align-items:center;justify-content:space-between;margin-top:10px;font-family:"Trebuchet MS",sans-serif}
+  #bday .nav button{font-size:clamp(14px,3.6vw,18px);padding:.45em 1.1em;margin:0}
+  #bday .dots{font-size:16px;letter-spacing:4px}
   #bday .small{opacity:.75;font-size:clamp(13px,3vw,16px)}
   #bday .x{position:absolute;top:10px;right:14px;z-index:3;background:none;box-shadow:none;font-size:26px;padding:.2em .5em}`;
   const st = document.createElement('style');
@@ -112,7 +133,12 @@
     }
     sfx(300 + Math.random() * 300, 0.25);
   }
-  let fwOn = false, t0 = performance.now();
+  let fwOn = false, heartsOn = false, t0 = performance.now();
+  const HEARTS = ['❤', '💕', '💖', '💗', '♡'];
+  function heartAt(x, y) {
+    parts.push({ k: 'h', x, y, vx: (Math.random() - 0.5) * 1.2 * DPR, vy: -(0.6 + Math.random() * 1.2) * DPR, s: (14 + Math.random() * 16) * DPR,
+      c: HEARTS[Math.floor(Math.random() * HEARTS.length)], life: 260, a: Math.random() * 6 });
+  }
   (function loop(t) {
     ctx2.clearRect(0, 0, W, H);
     for (const s of stars) {
@@ -121,10 +147,20 @@
       ctx2.beginPath(); ctx2.arc(s.x * W, s.y * H, s.r * DPR, 0, 7); ctx2.fill();
     }
     ctx2.globalAlpha = 1;
+    if (heartsOn && Math.random() < 0.08) heartAt(Math.random() * W, H + 20 * DPR);
     if (fwOn && Math.random() < 0.035) firework(W * (0.15 + Math.random() * 0.7), H * (0.1 + Math.random() * 0.35));
     parts = parts.filter((p) => p.life > 0 && p.y < H + 40);
     for (const p of parts) {
       p.life--;
+      if (p.k === 'h') {
+        p.x += p.vx + Math.sin(t / 500 + p.a) * 0.5 * DPR; p.y += p.vy;
+        ctx2.globalAlpha = Math.min(1, p.life / 80) * 0.85;
+        ctx2.font = `${p.s}px "Segoe UI Emoji","Apple Color Emoji",sans-serif`;
+        ctx2.fillStyle = '#ff6b9a';
+        ctx2.fillText(p.c, p.x, p.y);
+        ctx2.globalAlpha = 1;
+        continue;
+      }
       if (p.k === 'c') {
         p.x += p.vx + Math.sin(t / 400 + p.a) * 0.6; p.y += p.vy; p.a += p.va;
         ctx2.save(); ctx2.translate(p.x, p.y); ctx2.rotate(p.a); ctx2.fillStyle = p.c; ctx2.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx2.restore();
@@ -327,13 +363,83 @@
     }
   }
 
+  // Mektup: sayfa sayfa, kitap gibi çevrilir. Etrafında kalpler süzülür.
   function letterStep() {
     const L = B.letter;
-    const img = L.photo ? `<img src="assets/memories/${L.photo}.jpg" alt="">` : '';
-    const el = show(`<div class="letter">${img}<h3>${esc(L.title)}</h3><div>${esc(L.text)}</div><div class="from">— ${esc(L.from)} 💖</div></div>
-      <button class="ghost again">🎂 Pastayı tekrar üfle</button>`);
-    confetti(80);
-    el.querySelector('.again').onclick = () => { fwOn = false; parts = []; cakeStep(); };
+    const pages = L.pages || [L.text || ''];
+    heartsOn = true;
+    confetti(60);
+    const el = show(`<div class="env">💌</div>
+      <div class="book"><div class="letter paper">
+        <span class="cn tl">💕</span><span class="cn tr">💖</span><span class="cn bl">💗</span><span class="cn br">💞</span>
+        <div class="seal">❤</div>
+        <div class="pg"></div>
+        <div class="nav"><button class="ghost prev">‹ geri</button><span class="dots"></span><button class="next">devam ›</button></div>
+      </div></div>
+      <button class="ghost again" style="display:none">🎂 Pastayı tekrar üfle</button>`);
+    const paper = el.querySelector('.paper');
+    const pg = el.querySelector('.pg');
+    const prev = el.querySelector('.prev');
+    const next = el.querySelector('.next');
+    const dots = el.querySelector('.dots');
+    const again = el.querySelector('.again');
+    const env = el.querySelector('.env');
+    const book = el.querySelector('.book');
+    book.style.display = 'none';
+    // önce zarf açılır
+    env.animate([{ transform: 'scale(.3) rotate(-15deg)', opacity: 0 }, { transform: 'scale(1.2) rotate(6deg)', opacity: 1 }, { transform: 'scale(1) rotate(0)' }], { duration: 700, easing: 'ease-out' });
+    setTimeout(() => {
+      env.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-30px) scale(1.4)', opacity: 0 }], { duration: 450, fill: 'forwards' });
+      setTimeout(() => {
+        env.style.display = 'none';
+        book.style.display = '';
+        book.animate([{ transform: 'translateY(60px) scale(.7)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 650, easing: 'cubic-bezier(.2,1.3,.4,1)' });
+      }, 420);
+    }, 1100);
+
+    let cur = 0, busy = false;
+    const render = () => {
+      const last = cur === pages.length - 1;
+      const paras = esc(pages[cur]).split(/\n\s*\n/).map((t) => `<p>${t.replace(/\n/g, '<br>')}</p>`).join('<div class="orn">♡ ♡ ♡</div>');
+      pg.innerHTML = (cur === 0 ? `<h3>${esc(L.title)} <span class="beat">💖</span></h3>` : '') + paras +
+        (last ? `<div class="from">seni çok seven<br><b>${esc(L.from)}</b> <span class="beat">❤️</span></div>` : '<div class="more">devamı arkada ↪</div>');
+      dots.innerHTML = pages.map((_, i) => (i === cur ? '💗' : '🤍')).join(' ');
+      prev.style.visibility = cur > 0 ? 'visible' : 'hidden';
+      next.style.visibility = last ? 'hidden' : 'visible';
+      again.style.display = last ? '' : 'none';
+      paper.scrollTop = 0;
+      stage.scrollTop = 0;
+    };
+    // sayfa çevirme: kâğıt kendi kenarından döner, içerik değişir, öbür yüzü açılır
+    const turn = (d) => {
+      const n = cur + d;
+      if (busy || n < 0 || n >= pages.length) return;
+      busy = true;
+      sfx(420, 0.25, 'sine', 0.03);
+      const out = paper.animate([{ transform: 'perspective(1400px) rotateY(0)' }, { transform: `perspective(1400px) rotateY(${d > 0 ? -90 : 90}deg)` }],
+        { duration: 380, easing: 'ease-in', fill: 'forwards' });
+      out.onfinish = () => {
+        cur = n;
+        render();
+        const inn = paper.animate([{ transform: `perspective(1400px) rotateY(${d > 0 ? 90 : -90}deg)` }, { transform: 'perspective(1400px) rotateY(0)' }],
+          { duration: 420, easing: 'ease-out', fill: 'forwards' });
+        inn.onfinish = () => { out.cancel(); inn.cancel(); busy = false; };
+        for (let i = 0; i < 12; i++) heartAt(innerWidth * DPR * (0.2 + Math.random() * 0.6), innerHeight * DPR * (0.5 + Math.random() * 0.3));
+      };
+    };
+    next.onclick = () => turn(1);
+    prev.onclick = () => turn(-1);
+    // telefonda kaydırarak da çevrilir
+    let sx = null;
+    paper.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; }, { passive: true });
+    paper.addEventListener('touchend', (e) => {
+      if (sx == null) return;
+      const dx = e.changedTouches[0].clientX - sx;
+      if (Math.abs(dx) > 50) turn(dx < 0 ? 1 : -1);
+      sx = null;
+    });
+    again.onclick = () => { heartsOn = false; fwOn = false; parts = []; cakeStep(); };
+    render();
   }
 
   function esc(s) { return String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }

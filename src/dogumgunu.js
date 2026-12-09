@@ -16,11 +16,16 @@ G.BDAY = {
   // Sürpriz ekranında mumlar üflenince ve haritanın sonunda pasta üflenince açılır.
   // Yeni satır için \n yaz (ya da satırı olduğu gibi bırak, yazı kendiliğinden kayar).
   letter: {
-    title: 'Sevgili Elif’im 💌',
-    text: 'Buraya Çağrı’nın mektubu gelecek.\n\n(src/dogumgunu.js dosyasında letter → text kısmını değiştir.)',
+    title: 'İyi ki doğdun',
+    // her biri bir sayfa (sayfalar çevrilerek okunur). Boş satır (\n\n) = yeni paragraf
+    pages: [
+      'Güzel meleğim, hayatımın en güzel şeyi, iyi ki doğdun, iyi ki o gün ye tarıklardan ayrılıp yanına koştum yendin beni, iyi ki o storyi attın konuşmaya başladık, rick and morty izledik, benle birlikte freddo içtin sana erik kiraz getirdim, iyi ki o çatıyı bulduk büyük gölde gezdik, iyi ki o gün spor salonunda tekrar karşılaştık, iyi ki stajların vardı bir yaz boyunca kendi kampüsümüzde hüküm sürdük. iyi ki o gün hukukta üşüdün benim tişörtümün içine girdin tişörtüm günlerce sen koktu.',
+      'iyi ki o gün dutlar olgunlaşmıştı, senin canın iyi ki bi anda aramak istedi. her şey her an çok güzel kırıldı kopacak diye korktuğumuz yerleri daha da güçlenerek bağlanarak geçtik.\n\nhayatımın kızısın sen benim, zor günlerden geçtik geçiyoruz hepsini beraber atlatıyoruz, mükemmel bir ikiliyiz daha potansiyelimizin %4\'ünde falanız. manyak zamanlar yaşıycaz seninle. her yere gidicez, görücez, keşfedicez, eğlenicez. her yarışmaya katılıp beraber kazanıcaz.\n\nhayatımda olduğun için çok şanslıyım seni çok seviyorum, iyi ki varsın iyi ki benimlesin elom benim.',
+    ],
     from: 'Çağrı',
     photo: null, // isteğe bağlı: ör. 'en-en-bas'
   },
+
 
   // ---------------------------------------------------------------- SORU KAPILARI
   // Haritadaki 5 soru kapısı (q1…q5). Kapının önünde ikiniz de durup S / ↓ basınca soru açılır.
