@@ -46,6 +46,8 @@
     return t - ctx.currentTime;
   };
 
+  // ?harita: harita linki, sürpriz ekranı haritanın önünü kapatmasın
+  if (q.has('harita') && !force) return;
   if (!force && !(testSec > 0) && !(now >= start && now < end) && !soon) return;
 
   const css = `
