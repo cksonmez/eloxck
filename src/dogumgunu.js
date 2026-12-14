@@ -42,9 +42,9 @@ G.BDAY = {
   questions: {
     q1: {
       photo: 'assets/quiz/q1.jpg',
-      q: 'Evet, ışığın gazabına uğrayan o fotoğraf 📸 Peki bu fotoğrafı çektiğimiz yer olan Koru metronun ikinci çıkışından sola ve sonra da sağa dönüp gittiğimiz o ara yolda, sondan kaçıncı bankta oturup çektik bu fotoğrafı?',
+      q: 'Evet, ışığın gazabına uğrayan o fotoğraf 📸 Peki bu fotoğrafı çektiğimiz yer olan Koru metronun ikinci çıkışından sola ve sonra da sağa dönüp gittiğimiz o ara yolda, kaçıncı bankta oturup çektik bu fotoğrafı?',
       answers: ['2', 'iki', 'ikinci', 'sondan iki'],
-      hint: 'Sondan sayın 😉 ne en sondaki, ne de çok uzakta',
+      hint: 'Ne ilk bank, ne de çok uzakta 😉',
     },
     q2: {
       photo: 'assets/quiz/q2.jpg',
