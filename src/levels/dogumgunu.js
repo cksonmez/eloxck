@@ -16,8 +16,6 @@
 //  8) Mutfak: ağır kapı (Çağrı kaldırır, Elif altından geçip kolu çeker) · ocak çukuru · çatlak duvar (Çağrı koşarak kırar)
 //     → SORU 6 (yemek) → MUM KAPISI (22 mum) → PASTA                                                yanlışsa: süreli kapının önü
 (() => {
-  // Harita yarına kadar gizli: harita seçiminde sadece adresin sonuna ?harita eklenince görünür
-  if (!new URLSearchParams(location.search).has('harita')) return;
   const F0 = 2700; // başlangıç
   const F1 = 2300; // balon bahçesinin üstü
   const F2 = 1850; // kalp yolu
